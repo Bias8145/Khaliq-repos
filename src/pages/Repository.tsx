@@ -334,7 +334,7 @@ export default function Repository() {
 
   if (loading) {
     return (
-      <div className="min-h-screen pt-28 md:pt-32 lg:pt-16 px-5 md:px-7 max-w-[1240px] mx-auto pb-20">
+      <div className="min-h-screen pt-28 md:pt-32 lg:pt-16 px-5 md:px-7 max-w-[1240px] mx-auto pb-32 lg:pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-10 lg:gap-14">
           <div className="lg:col-span-8 space-y-8">
             <div className="animate-pulse space-y-4">
@@ -358,7 +358,7 @@ export default function Repository() {
   }
 
   return (
-    <div className="min-h-screen pt-28 md:pt-32 lg:pt-16 px-5 md:px-7 max-w-[1240px] mx-auto pb-20">
+    <div className="min-h-screen pt-28 md:pt-32 lg:pt-16 px-5 md:px-7 max-w-[1240px] mx-auto pb-32 lg:pb-20">
       <ConfirmDialog 
         isOpen={!!deleteId}
         title={t('repo.deleteTitle')}
