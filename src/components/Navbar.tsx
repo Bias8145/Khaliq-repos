@@ -572,6 +572,34 @@ export default function Navbar() {
             : <PanelLeftOpen size={18} aria-hidden="true" className="shrink-0" />}
         </button>
       </aside>
+
+      {/* Mobile bottom tab bar (home only; article keeps its action bar) */}
+      {location.pathname === '/' && (
+        <nav className="lg:hidden fixed left-1/2 -translate-x-1/2 z-50 flex items-stretch gap-[2px] p-1 rounded-full bg-card/85 backdrop-blur-xl border border-border/60 shadow-lg"
+          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+          aria-label="Sections">
+          {([
+            { id: 'repository', label: 'Repository', Icon: LayoutGrid },
+            { id: 'topics', label: 'Topics', Icon: Hash },
+            { id: 'series', label: 'Series', Icon: Layers },
+            { id: 'about', label: 'About', Icon: CircleUserRound },
+          ] as const).map(({ id, label, Icon }) => {
+            const active = activeSection === id;
+            return (
+              <button key={id} aria-label={label} aria-current={active ? 'page' : undefined}
+                onClick={() => {
+                  if (id === 'repository') { setActiveSection('repository'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+                  else goSection(id);
+                }}
+                className={cn("flex flex-col items-center gap-[2px] px-4 py-1.5 rounded-full text-[10px] leading-none transition-colors",
+                  active ? "bg-foreground text-background font-semibold" : "text-muted-foreground")}>
+                <Icon size={19} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
       <CommandPalette open={showPalette} onClose={() => setShowPalette(false)} />
     </>
   );
