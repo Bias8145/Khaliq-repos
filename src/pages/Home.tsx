@@ -4,7 +4,8 @@ import { ArrowRight, BookOpen, Layers, Terminal, User, GraduationCap, Github, Cp
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../lib/language';
 import { cn } from '../lib/utils';
-import html2canvas from 'html2canvas';
+import { captureShareCard } from '../lib/shareCard';
+import { postPath } from '../lib/slug';
 import { useToast } from '../components/ui/Toast';
 import { supabase, type Post } from '../lib/supabase';
 
@@ -40,41 +41,8 @@ export default function Home() {
     fetchTrending();
   }, []);
 
-  const generateImageBlob = async (): Promise<Blob | null> => {
-    if (!cardRef.current) return null;
-    
-    const clone = cardRef.current.cloneNode(true) as HTMLElement;
-    
-    clone.style.position = 'fixed';
-    clone.style.top = '-9999px';
-    clone.style.left = '-9999px';
-    clone.style.zIndex = '-1';
-    clone.style.transform = 'none';
-    
-    const rect = cardRef.current.getBoundingClientRect();
-    clone.style.width = `${rect.width}px`;
-    clone.style.height = `${rect.height}px`;
-    
-    document.body.appendChild(clone);
-
-    try {
-        const canvas = await html2canvas(clone, {
-            scale: 3, // High resolution
-            backgroundColor: null, // Transparent to keep rounded corners
-            useCORS: true,
-            logging: false,
-            width: rect.width,
-            height: rect.height,
-        });
-
-        return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
-    } catch (err) {
-        console.error("Capture failed:", err);
-        return null;
-    } finally {
-        document.body.removeChild(clone);
-    }
-  };
+  const generateImageBlob = async (): Promise<Blob | null> =>
+    cardRef.current ? captureShareCard(cardRef.current, aspectRatio) : null;
 
   const handleDownloadCard = async () => {
     setGenerating(true);
@@ -131,7 +99,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen pt-24 md:pt-32 pb-16 px-5 md:px-8 max-w-6xl mx-auto">
+    <div className="min-h-screen pt-24 md:pt-32 lg:pt-16 pb-16 px-5 md:px-8 max-w-6xl mx-auto">
       
       {/* Hero Section */}
       <section className="mb-20 md:mb-28 text-center md:text-left relative">
@@ -184,7 +152,7 @@ export default function Home() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {trendingPosts.map((post, i) => (
-                    <Link key={post.id} to={`/post/${post.id}`} className="group block">
+                    <Link key={post.id} to={postPath(post)} className="group block">
                         <div className="bg-card border border-border rounded-[2rem] p-6 hover:border-primary/50 transition-all h-full flex flex-col justify-between shadow-sm">
                             <div>
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2 block">
@@ -435,11 +403,11 @@ export default function Home() {
                                     )}>
                                         <Feather size={20} />
                                     </div>
-                                    <div className="flex flex-col">
-                                        <span className={cn("text-sm font-bold tracking-widest uppercase", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                    <div data-share-align className="flex flex-col justify-center gap-[3px]">
+                                        <span className={cn("text-sm font-bold tracking-widest uppercase leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                             Khaliq Repository
                                         </span>
-                                        <span className={cn("text-[10px] tracking-wider uppercase opacity-60", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                        <span className={cn("text-[10px] tracking-wider uppercase opacity-60 leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                             Digital Garden & Archive
                                         </span>
                                     </div>
@@ -470,7 +438,7 @@ export default function Home() {
 
                                 {/* Footer */}
                                 <div className={cn(
-                                    "relative z-10 pt-6 border-t flex items-end justify-between w-full", 
+                                    "relative z-10 pt-6 border-t flex items-center justify-between w-full", 
                                     cardTheme === 'dark' ? "border-[#2E2E2E]" : "border-[#E0E0E0]"
                                 )}>
                                     {/* Left: Website URL */}
@@ -481,14 +449,14 @@ export default function Home() {
                                          )}>
                                             <Globe size={16} />
                                          </div>
-                                         <span className={cn("text-sm font-bold tracking-wide", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                         <span data-share-align className={cn("text-sm font-bold tracking-wide leading-none flex items-center h-10", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                             khaliq-repos.pages.dev
                                          </span>
                                     </div>
 
                                     {/* Right: Date & Meta */}
                                     <div className="text-right">
-                                        <p className={cn("text-xs uppercase tracking-wider opacity-60 mb-1", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                        <p className={cn("text-xs uppercase tracking-wider opacity-60 mb-[5px] leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                             {new Date().getFullYear()}
                                         </p>
                                         <p className={cn("text-sm font-bold", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} style={{ fontFamily: 'sans-serif' }}>

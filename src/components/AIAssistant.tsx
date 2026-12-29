@@ -48,7 +48,7 @@ export default function AIAssistant() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 left-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-xl shadow-indigo-500/30 flex items-center justify-center hover:shadow-indigo-500/50 transition-all"
+        className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-xl shadow-indigo-500/30 flex items-center justify-center hover:shadow-indigo-500/50 transition-all"
         aria-label="Open AI Assistant"
       >
         {isOpen ? <ChevronDown size={24} /> : <Sparkles size={24} />}
@@ -61,7 +61,7 @@ export default function AIAssistant() {
             initial={{ opacity: 0, y: 20, scale: 0.95, transformOrigin: "bottom left" }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="fixed bottom-24 left-6 z-50 w-[90vw] md:w-[400px] h-[500px] max-h-[70vh] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] left-6 z-50 w-[90vw] md:w-[400px] h-[500px] max-h-[70dvh] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden"
           >
             {/* Header */}
             <div className="p-4 border-b border-border bg-gradient-to-r from-indigo-600/10 to-purple-600/10 flex items-center justify-between backdrop-blur-sm">

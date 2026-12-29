@@ -178,7 +178,7 @@ export default function Editor() {
   };
 
   return (
-    <div className="min-h-screen pt-28 px-5 md:px-8 max-w-5xl mx-auto pb-32">
+    <div className="min-h-screen pt-28 lg:pt-14 px-5 md:px-8 max-w-5xl mx-auto pb-32">
       
       <ConfirmDialog 
         isOpen={showDeleteDialog}

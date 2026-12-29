@@ -9,7 +9,9 @@ import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { useToast } from '../components/ui/Toast';
 import { cn } from '../lib/utils';
 import { useLanguage } from '../lib/language';
-import html2canvas from 'html2canvas';
+import { captureShareCard, saveCardImages } from '../lib/shareCard';
+import { slugify, postPath, isUuid } from '../lib/slug';
+import { saveLastRead } from '../lib/reading';
 import { 
   useBookmarks, 
   useContentStats, 
@@ -35,6 +37,7 @@ export default function PostView() {
   const { id } = useParams();
   const [post, setPost] = useState<Post | null>(null);
   const [relatedPosts, setRelatedPosts] = useState<Post[]>([]);
+  const [backlinks, setBacklinks] = useState<Post[]>([]);
   const [canEdit, setCanEdit] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showVisualShare, setShowVisualShare] = useState(false);
@@ -65,7 +68,16 @@ export default function PostView() {
   useEffect(() => {
     const fetchPost = async () => {
       if (!id) return;
-      
+
+      let resolvedId = id;
+      if (!isUuid(id)) {
+        const { data: candidates } = await supabase
+          .from('posts').select('id, title').eq('is_public', true);
+        const match = (candidates || []).find(c => slugify(c.title) === id);
+        if (!match) { setPost(null); return; }
+        resolvedId = match.id;
+      }
+
       let clientId = localStorage.getItem('khaliq_client_id');
       if (!clientId) {
         clientId = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -75,44 +87,59 @@ export default function PostView() {
       const { data: likeData } = await supabase
         .from('post_likes_log')
         .select('id')
-        .eq('post_id', id)
+        .eq('post_id', resolvedId)
         .eq('client_id', clientId)
         .single();
-      
+
       if (likeData) setLiked(true);
 
-      const viewedKey = `viewed_post_${id}`;
+      const viewedKey = `viewed_post_${resolvedId}`;
       if (!sessionStorage.getItem(viewedKey)) {
-        await supabase.rpc('increment_view_count', { post_id: id });
+        await supabase.rpc('increment_view_count', { post_id: resolvedId });
         sessionStorage.setItem(viewedKey, 'true');
       }
 
-      const { data } = await supabase.from('posts').select('*').eq('id', id).single();
-      
+      const { data } = await supabase.from('posts').select('*').eq('id', resolvedId).single();
+
       if (data) {
         setPost(data);
         setCustomExcerpt(data.excerpt || data.content.substring(0, 120).replace(/[#*`]/g, '') + "...");
-        
+
         document.title = `${data.title} | Bias Fajar Khaliq`;
-        
+
         const metaDesc = document.querySelector('meta[name="description"]');
         if (metaDesc) metaDesc.setAttribute("content", data.excerpt || "A digital archive of notes, research, and discussions.");
-        
+
         const ogTitle = document.querySelector('meta[property="og:title"]');
         if (ogTitle) ogTitle.setAttribute("content", data.title);
-        
+
         const ogDesc = document.querySelector('meta[property="og:description"]');
         if (ogDesc) ogDesc.setAttribute("content", data.excerpt || "A digital archive of notes, research, and discussions.");
+
+        const ogUrl = document.querySelector('meta[property="og:url"]');
+        if (ogUrl) ogUrl.setAttribute("content", `${window.location.origin}${postPath(data)}`);
 
         if (data.category) {
             const { data: related } = await supabase
                 .from('posts')
                 .select('id, title, category, created_at')
                 .eq('category', data.category)
-                .neq('id', id)
+                .neq('id', resolvedId)
                 .eq('is_public', true)
                 .limit(3);
-            if (related) setRelatedPosts(related);
+            if (related) setRelatedPosts(related as Post[]);
+        }
+
+        const mention = data.title.replace(/[%_,()]/g, ' ').trim();
+        if (mention.length >= 4) {
+            const { data: mentions } = await supabase
+                .from('posts')
+                .select('id, title, category, created_at')
+                .ilike('content', `%${mention}%`)
+                .neq('id', resolvedId)
+                .eq('is_public', true)
+                .limit(5);
+            if (mentions) setBacklinks(mentions as Post[]);
         }
       }
 
@@ -143,9 +170,17 @@ export default function PostView() {
       }
   }, [post, slides.length]);
 
+  const lastSavedProgress = useRef(-1);
+  useEffect(() => {
+    if (post && Math.abs(progress - lastSavedProgress.current) >= 1) {
+      lastSavedProgress.current = progress;
+      saveLastRead({ id: post.id, title: post.title, slug: slugify(post.title), progress: Math.round(progress) });
+    }
+  }, [post, progress]);
+
   const getShareUrl = () => {
-    if (!id) return window.location.href;
-    return `${window.location.origin}/post/${id}`;
+    if (!post) return window.location.href;
+    return `${window.location.origin}${postPath(post)}`;
   };
 
   const handleDeviceShare = async () => {
@@ -203,7 +238,7 @@ export default function PostView() {
     }
 
     try { 
-        await supabase.rpc('toggle_like', { p_id: id, c_id: clientId }); 
+        await supabase.rpc('toggle_like', { p_id: post?.id || id, c_id: clientId }); 
     } catch (error) { 
         console.error(error); 
         setLiked(!newLikedState);
@@ -215,7 +250,7 @@ export default function PostView() {
     if (!post || !id) return;
     const newStatus = !post.is_public;
     try {
-        const { error } = await supabase.from('posts').update({ is_public: newStatus }).eq('id', id);
+        const { error } = await supabase.from('posts').update({ is_public: newStatus }).eq('id', post.id);
         if (error) throw error;
         setPost({ ...post, is_public: newStatus });
         toast(`Postingan sekarang ${newStatus ? 'Publik' : 'Pribadi'}`, "success");
@@ -224,39 +259,8 @@ export default function PostView() {
     }
   };
 
-  const generateImageBlob = async (element: HTMLElement): Promise<Blob | null> => {
-    const clone = element.cloneNode(true) as HTMLElement;
-    
-    clone.style.position = 'fixed';
-    clone.style.top = '-9999px';
-    clone.style.left = '-9999px';
-    clone.style.zIndex = '-1';
-    clone.style.transform = 'none';
-    
-    const rect = element.getBoundingClientRect();
-    clone.style.width = `${rect.width}px`;
-    clone.style.height = `${rect.height}px`;
-    
-    document.body.appendChild(clone);
-
-    try {
-        const canvas = await html2canvas(clone, {
-            scale: 3,
-            backgroundColor: null,
-            useCORS: true,
-            logging: false,
-            width: rect.width,
-            height: rect.height,
-        });
-
-        return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
-    } catch (err) {
-        console.error("Capture failed:", err);
-        return null;
-    } finally {
-        document.body.removeChild(clone);
-    }
-  };
+  const generateImageBlob = async (element: HTMLElement): Promise<Blob | null> =>
+    captureShareCard(element, aspectRatio);
 
   const handleDownloadSingle = async () => {
     if (!singleCardRef.current) return;
@@ -265,11 +269,7 @@ export default function PostView() {
         const blob = await generateImageBlob(singleCardRef.current);
         if (!blob) throw new Error("Failed to generate blob");
 
-        const image = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = image;
-        link.download = `khaliq-repo-${post?.title.slice(0, 20).replace(/\s+/g, '-')}.png`;
-        link.click();
+        await saveCardImages([{ blob, filename: `khaliq-repo-${post?.title.slice(0, 20).replace(/\s+/g, '-')}.png` }]);
         toast("Image saved successfully", "success");
     } catch (error) {
         console.error("Image generation failed", error);
@@ -283,22 +283,16 @@ export default function PostView() {
       setGeneratingImage(true);
       try {
           const validRefs = carouselRefs.current.filter(ref => ref !== null);
+          const files: { blob: Blob; filename: string }[] = [];
           for (let i = 0; i < validRefs.length; i++) {
               const el = validRefs[i];
               if (!el) continue;
-              
               const blob = await generateImageBlob(el);
-              if (!blob) continue;
-
-              const image = URL.createObjectURL(blob);
-              const link = document.createElement('a');
-              link.href = image;
-              link.download = `khaliq-repo-slide-${i + 1}.png`;
-              link.click();
-              
-              await new Promise(r => setTimeout(r, 600));
+              if (blob) files.push({ blob, filename: `khaliq-repo-slide-${i + 1}.png` });
           }
-          toast("All slides downloaded successfully", "success");
+          if (files.length === 0) throw new Error("Failed to generate slides");
+          await saveCardImages(files);
+          toast("All slides saved successfully", "success");
       } catch (error) {
           console.error("Carousel generation failed", error);
           toast("Failed to generate carousel", "error");
@@ -411,14 +405,14 @@ export default function PostView() {
     <>
       <ReadingProgress progress={progress} />
       
-      <div className="min-h-screen pt-28 px-5 md:px-8 max-w-6xl mx-auto pb-48 md:pb-40">
+      <div className="min-h-screen pt-28 lg:pt-14 px-5 md:px-7 max-w-[1240px] mx-auto pb-48 md:pb-40">
         <Link to="/repo" className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary mb-8 transition-colors group text-sm font-bold bg-secondary px-5 py-2.5 rounded-full no-print border border-border">
           <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" /> {t('post.back')}
         </Link>
 
-        <div className={cn("grid grid-cols-1 gap-10 transition-all duration-500", isFocusMode ? "max-w-4xl mx-auto" : "lg:grid-cols-12")}>
+        <div className={cn("grid grid-cols-1 gap-10 transition-all duration-500", isFocusMode ? "max-w-[680px] mx-auto" : "lg:grid-cols-[minmax(0,680px)_minmax(0,1fr)] lg:justify-center")}>
             
-            <article className={cn("transition-all duration-500 animate-in fade-in slide-in-from-bottom-4", isFocusMode ? "col-span-1" : "lg:col-span-8")}>
+            <article className={cn("transition-all duration-500 animate-in fade-in slide-in-from-bottom-4", "min-w-0 max-w-[680px] w-full mx-auto lg:mx-0")}>
                 <header className="mb-12 relative">
                     
                     <div className="flex flex-wrap items-center gap-2 mb-6 no-print">
@@ -437,13 +431,13 @@ export default function PostView() {
                         )}
                     </div>
 
-                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-foreground leading-[1.15] mb-6 relative tracking-tight">
+                    <h1 className="text-[32px] md:text-[40px] font-bold text-foreground leading-[1.12] mb-6 relative tracking-tight">
                         <span className="relative z-10">{post.title}</span>
                     </h1>
                     
                     {post.is_pinned && post.summary && (
                         <div className="mb-8 pl-5 border-l-4 border-primary/40">
-                            <p className="text-lg md:text-xl text-muted-foreground italic font-serif leading-relaxed">
+                            <p className="text-[17px] text-muted-foreground leading-[1.7]">
                                 "{post.summary}"
                             </p>
                         </div>
@@ -462,12 +456,9 @@ export default function PostView() {
                         </span>
                     </div>
 
-                    <div className="mt-6 no-print">
-                      <ContentStats stats={contentStats} compact />
-                    </div>
                 </header>
 
-                <div className="min-h-[300px] mb-16">
+                <div className="min-h-[300px] mb-16 text-[17px] leading-[1.8]">
                     <MarkdownRenderer content={post.content} />
                 </div>
 
@@ -482,7 +473,7 @@ export default function PostView() {
                 </div>
             </article>
 
-            <aside className={cn("space-y-8 no-print transition-all duration-500", isFocusMode ? "hidden opacity-0" : "lg:col-span-4 opacity-100")}>
+            <aside className={cn("space-y-8 no-print transition-all duration-500", isFocusMode ? "hidden opacity-0" : "min-w-0 max-w-[340px] w-full opacity-100")}>
                 <div className="sticky top-28 space-y-8">
                     
                     {canEdit && (
@@ -519,12 +510,26 @@ export default function PostView() {
 
                     <EnhancedTableOfContents content={post.content} />
 
+                    {backlinks.length > 0 && (
+                        <div className="bg-card border border-border rounded-[1.5rem] p-6 shadow-sm">
+                            <h3 className="text-[11px] font-bold text-muted-foreground uppercase tracking-[0.16em] mb-3">Mentioned in</h3>
+                            <div>
+                                {backlinks.map(linked => (
+                                    <Link key={linked.id} to={postPath(linked)} className="block py-2.5 border-b border-border last:border-0 group">
+                                        <h4 className="font-semibold text-foreground text-[15px] leading-snug group-hover:text-primary transition-colors line-clamp-2">{linked.title}</h4>
+                                        <p className="text-xs text-muted-foreground mt-1">{linked.category || 'Umum'} · {format(new Date(linked.created_at), 'MMM d, yyyy')}</p>
+                                    </Link>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     {relatedPosts.length > 0 && (
                         <div className="bg-card border border-border rounded-[2rem] p-6 shadow-sm">
                             <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4">{t('post.related')}</h3>
                             <div className="space-y-3">
                                 {relatedPosts.map(related => (
-                                    <Link key={related.id} to={`/post/${related.id}`} className="block p-4 rounded-[1.5rem] bg-secondary hover:bg-border/50 border border-transparent transition-all group">
+                                    <Link key={related.id} to={postPath(related)} className="block p-4 rounded-[1.5rem] bg-secondary hover:bg-border/50 border border-transparent transition-all group">
                                         <h4 className="font-bold text-foreground text-sm group-hover:text-primary transition-colors line-clamp-2">{related.title}</h4>
                                         <p className="text-xs text-muted-foreground mt-2">{format(new Date(related.created_at), 'MMM d')}</p>
                                     </Link>
@@ -538,7 +543,7 @@ export default function PostView() {
 
         <AnimatePresence>
             {!isSelectingText && (
-                <div className="fixed bottom-6 md:bottom-10 inset-x-0 z-[80] flex justify-center pointer-events-none px-4 no-print">
+                <div className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] md:bottom-10 inset-x-0 z-[80] flex justify-center pointer-events-none px-4 no-print">
                     <motion.div 
                         initial={{ y: 100, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
@@ -620,7 +625,7 @@ export default function PostView() {
                         onClick={() => setShowShareMenu(false)} 
                     />
                     
-                    <div className="fixed bottom-24 md:bottom-28 inset-x-0 z-[90] flex justify-center pointer-events-none px-4">
+                    <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-28 inset-x-0 z-[90] flex justify-center pointer-events-none px-4">
                         <motion.div 
                             initial={{ opacity: 0, y: 20, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -687,7 +692,7 @@ export default function PostView() {
 
         <AnimatePresence>
             {isSelectingText && (
-                <div className="fixed bottom-8 md:bottom-10 inset-x-0 z-[100] flex justify-center pointer-events-none px-4">
+                <div className="fixed bottom-[calc(2rem+env(safe-area-inset-bottom))] md:bottom-10 inset-x-0 z-[100] flex justify-center pointer-events-none px-4">
                     <motion.div
                         initial={{ y: 100, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
@@ -724,7 +729,7 @@ export default function PostView() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-[110] bg-background/95 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+                    className="ios-modal fixed inset-0 z-[110] bg-background/95 backdrop-blur-sm flex items-start md:items-center justify-center overflow-y-auto"
                 >
                     <div className="relative w-full max-w-4xl flex flex-col items-center my-auto py-8">
                         
@@ -883,10 +888,10 @@ export default function PostView() {
                                 <div ref={singleCardRef} style={{ backgroundColor: 'transparent' }}>
                                     <div 
                                         className={cn(
-                                            "relative w-[380px] md:w-[600px] flex flex-col justify-between overflow-hidden transition-colors duration-300",
+                                            "relative w-[min(380px,calc(100vw-3rem))] md:w-[600px] flex flex-col justify-between overflow-hidden transition-colors duration-300",
                                             aspectRatio === 'square' ? "aspect-square" : 
                                             aspectRatio === 'portrait' ? "aspect-[4/5]" : 
-                                            aspectRatio === 'story' ? "aspect-[9:16]" : 
+                                            aspectRatio === 'story' ? "aspect-[9/16]" : 
                                             "min-h-[500px] h-auto",
                                             cardTheme === 'dark' ? "bg-[#141414] text-[#E5E5E5]" : "bg-[#FAFAFA] text-[#1A1A1A]"
                                         )}
@@ -909,11 +914,11 @@ export default function PostView() {
                                             )}>
                                                 <Feather size={20} />
                                             </div>
-                                            <div className="flex flex-col">
-                                                <span className={cn("text-sm font-bold tracking-widest uppercase", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                            <div data-share-align className="flex flex-col justify-center gap-[3px]">
+                                                <span className={cn("text-sm font-bold tracking-widest uppercase leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                                     Khaliq Repository
                                                 </span>
-                                                <span className={cn("text-[10px] tracking-wider uppercase opacity-60", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                                <span className={cn("text-[10px] tracking-wider uppercase opacity-60 leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                                     Digital Garden & Archive
                                                 </span>
                                             </div>
@@ -921,7 +926,7 @@ export default function PostView() {
 
                                         <div className="relative z-10 flex-grow flex flex-col justify-center mb-10 w-full">
                                             <h2 className={cn(
-                                                "text-3xl md:text-4xl font-bold tracking-tight mb-8 leading-[1.2]", 
+                                                "text-[34px] font-bold tracking-tight mb-8 leading-[1.2]", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
                                             )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word' }}>
                                                 {post.title}
@@ -933,7 +938,7 @@ export default function PostView() {
                                                     cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]"
                                                 )} />
                                                 <p className={cn(
-                                                    "text-xl md:text-2xl leading-[1.6] whitespace-pre-wrap font-medium", 
+                                                    "text-[22px] leading-[1.6] whitespace-pre-wrap font-medium", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
                                                 )} style={{ fontFamily: 'sans-serif' }}>
                                                     {customExcerpt}
@@ -942,7 +947,7 @@ export default function PostView() {
                                         </div>
 
                                         <div className={cn(
-                                            "relative z-10 pt-6 border-t flex items-end justify-between w-full", 
+                                            "relative z-10 pt-6 border-t flex items-center justify-between w-full", 
                                             cardTheme === 'dark' ? "border-[#2E2E2E]" : "border-[#E0E0E0]"
                                         )}>
                                             <div className="flex items-center gap-3">
@@ -952,16 +957,16 @@ export default function PostView() {
                                                  )}>
                                                     <Globe size={16} />
                                                  </div>
-                                                 <span className={cn("text-sm font-bold tracking-wide", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                                 <span data-share-align className={cn("text-sm font-bold tracking-wide leading-none flex items-center h-10", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                                     khaliq-repos.pages.dev
                                                  </span>
                                             </div>
 
                                             <div className="text-right">
-                                                <p className={cn("text-xs uppercase tracking-wider opacity-60 mb-1", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                                <p className={cn("text-xs uppercase tracking-wider opacity-60 mb-[5px] leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                                     {format(new Date(post.created_at), 'MMMM d, yyyy')}
                                                 </p>
-                                                <p className={cn("text-sm font-bold", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} style={{ fontFamily: 'sans-serif' }}>
+                                                <p className={cn("text-sm font-bold leading-none", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} style={{ fontFamily: 'sans-serif' }}>
                                                     {post.category || 'Bahasan'} - {readingTime} min read
                                                 </p>
                                             </div>
@@ -974,10 +979,10 @@ export default function PostView() {
                                 <div ref={(el) => { if (el) carouselRefs.current[0] = el; }} className="shrink-0 snap-center" style={{ backgroundColor: 'transparent' }}>
                                     <div 
                                         className={cn(
-                                            "w-[340px] md:w-[400px] relative flex flex-col justify-between overflow-hidden",
+                                            "w-[min(340px,calc(100vw-3rem))] md:w-[400px] relative flex flex-col justify-between overflow-hidden",
                                             aspectRatio === 'square' ? "aspect-square" : 
                                             aspectRatio === 'portrait' ? "aspect-[4/5]" : 
-                                            aspectRatio === 'story' ? "aspect-[9:16]" : 
+                                            aspectRatio === 'story' ? "aspect-[9/16]" : 
                                             "min-h-[500px] h-auto",
                                             cardTheme === 'dark' ? "bg-[#141414] text-[#E5E5E5]" : "bg-[#FAFAFA] text-[#1A1A1A]"
                                         )}
@@ -1001,7 +1006,7 @@ export default function PostView() {
                                                 {post.category || 'General'}
                                             </span>
                                             <h2 className={cn(
-                                                "text-4xl md:text-5xl font-bold tracking-tight leading-[1.2]", 
+                                                "text-[40px] font-bold tracking-tight leading-[1.2]", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
                                             )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word' }}>
                                                 {post.title}
@@ -1015,9 +1020,9 @@ export default function PostView() {
                                             )}>
                                                 B
                                             </div>
-                                            <div>
-                                                <p className={cn("text-sm font-bold", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>Bias Fajar Khaliq</p>
-                                                <p className={cn("text-xs opacity-60 mt-0.5", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>{format(new Date(post.created_at), 'MMM d, yyyy')}</p>
+                                            <div data-share-align>
+                                                <p className={cn("text-sm font-bold leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>Bias Fajar Khaliq</p>
+                                                <p className={cn("text-xs opacity-60 mt-[5px] leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>{format(new Date(post.created_at), 'MMM d, yyyy')}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -1027,10 +1032,10 @@ export default function PostView() {
                                     <div key={index} ref={(el) => { if(el) carouselRefs.current[index + 1] = el; }} className="shrink-0 snap-center" style={{ backgroundColor: 'transparent' }}>
                                         <div 
                                             className={cn(
-                                                "w-[340px] md:w-[400px] relative flex flex-col overflow-hidden",
+                                                "w-[min(340px,calc(100vw-3rem))] md:w-[400px] relative flex flex-col overflow-hidden",
                                                 aspectRatio === 'square' ? "aspect-square" : 
-                                                aspectRatio === 'portrait' ? "aspect-[4:5]" : 
-                                                aspectRatio === 'story' ? "aspect-[9:16]" : 
+                                                aspectRatio === 'portrait' ? "aspect-[4/5]" : 
+                                                aspectRatio === 'story' ? "aspect-[9/16]" : 
                                                 "min-h-[500px] h-auto",
                                                 cardTheme === 'dark' ? "bg-[#141414] text-[#E5E5E5]" : "bg-[#FAFAFA] text-[#1A1A1A]"
                                             )}
@@ -1045,9 +1050,9 @@ export default function PostView() {
                                             
                                             <div className="relative z-10 flex-grow flex flex-col justify-center w-full mb-12">
                                                 <p className={cn(
-                                                    "text-lg md:text-xl leading-relaxed whitespace-pre-wrap", 
+                                                    "text-[19px] leading-relaxed whitespace-pre-wrap", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
-                                                )} style={{ fontFamily: 'serif' }}>
+                                                )} style={{ fontFamily: 'sans-serif' }}>
                                                     {slideText || "..."}
                                                 </p>
                                             </div>
@@ -1063,10 +1068,10 @@ export default function PostView() {
                                 <div ref={(el) => { if(el) carouselRefs.current[slides.length + 1] = el; }} className="shrink-0 snap-center" style={{ backgroundColor: 'transparent' }}>
                                     <div 
                                         className={cn(
-                                            "w-[340px] md:w-[400px] relative flex flex-col justify-center items-center text-center overflow-hidden",
+                                            "w-[min(340px,calc(100vw-3rem))] md:w-[400px] relative flex flex-col justify-center items-center text-center overflow-hidden",
                                             aspectRatio === 'square' ? "aspect-square" : 
-                                            aspectRatio === 'portrait' ? "aspect-[4:5]" : 
-                                            aspectRatio === 'story' ? "aspect-[9:16]" : 
+                                            aspectRatio === 'portrait' ? "aspect-[4/5]" : 
+                                            aspectRatio === 'story' ? "aspect-[9/16]" : 
                                             "min-h-[500px] h-auto",
                                             cardTheme === 'dark' ? "bg-[#141414] text-[#E5E5E5]" : "bg-[#FAFAFA] text-[#1A1A1A]"
                                         )}
@@ -1094,10 +1099,10 @@ export default function PostView() {
                                             </p>
                                             
                                             <div className={cn(
-                                                "px-8 py-4 rounded-full text-sm font-bold flex items-center gap-3",
+                                                "px-8 py-4 rounded-full text-sm font-bold leading-none flex items-center gap-3",
                                                 cardTheme === 'dark' ? "bg-[#E5E5E5] text-[#141414]" : "bg-[#1A1A1A] text-[#FAFAFA]"
                                             )} style={{ fontFamily: 'sans-serif' }}>
-                                                <Globe size={18} /> khaliq-repos.pages.dev
+                                                <Globe size={18} /> <span data-share-align>khaliq-repos.pages.dev</span>
                                             </div>
                                         </div>
                                     </div>

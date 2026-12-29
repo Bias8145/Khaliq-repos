@@ -49,7 +49,7 @@ export function ProgressToast({
           initial={{ opacity: 0, y: 50, scale: 0.9 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 50, scale: 0.9 }}
-          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[100] bg-card border border-border rounded-2xl shadow-xl overflow-hidden min-w-[300px] max-w-md"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[100] bg-card border border-border rounded-2xl shadow-xl overflow-hidden min-w-[300px] max-w-md"
         >
           <div className="p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">

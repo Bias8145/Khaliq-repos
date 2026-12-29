@@ -1,9 +1,8 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { supabase, type Post } from '../lib/supabase';
 import { format } from 'date-fns';
-import { Eye, EyeOff, Plus, Search, ChevronRight, Filter, Layers, Trash2, Heart, TrendingUp, Archive, Pin, PinOff, User, ExternalLink, Github, Cpu, Database, Smartphone, LayoutGrid, List, Clock, X, Link as LinkIcon, Edit3, Hash, Quote, Book, Microscope, MessageSquareQuote, Bookmark } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Eye, EyeOff, Plus, Search, ArrowUpRight, Filter, Layers, Trash2, Heart, Archive, Pin, PinOff, ExternalLink, Github, LayoutGrid, List, X, Link as LinkIcon, Edit3, Book, Microscope, MessageSquareQuote, Bookmark } from 'lucide-react';
 import { cn, calculateReadingTime } from '../lib/utils';
 import { useToast } from '../components/ui/Toast';
 import { useLanguage } from '../lib/language';
@@ -11,9 +10,11 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useDebounce } from '../hooks/useDebounce';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useBookmarks } from '../hooks/useBookmarks';
-import { PostCardSkeleton, ProfileCardSkeleton, StatsCardSkeleton, BookmarkButton, BookmarkIcon, BookmarksList } from '../components/ui';
+import { PostCardSkeleton, ProfileCardSkeleton, StatsCardSkeleton, BookmarkIcon, BookmarksList } from '../components/ui';
 import { EmptyState } from '../components/ui/EmptyState';
 import { HighlightText } from '../components/ui/SearchHighlight';
+import { postPath } from '../lib/slug';
+import { loadLastRead } from '../lib/reading';
 
 export default function Repository() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -26,13 +27,15 @@ export default function Repository() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [activeTab, setActiveTab] = useState('All');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
-  const [expandedPosts, setExpandedPosts] = useState<Set<string>>(new Set());
   const [siteVisits, setSiteVisits] = useState(0);
   const [totalViews, setTotalViews] = useState(0);
   const [totalLikes, setTotalLikes] = useState(0);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [searchInputFocused, setSearchInputFocused] = useState(false);
   const [showBookmarks, setShowBookmarks] = useState(false);
+  const [sortMode, setSortMode] = useState<'latest' | 'oldest' | 'most-read' | 'most-liked'>('latest');
+  const location = useLocation();
+  const lastRead = useMemo(() => loadLastRead(), []);
 
   const { toast } = useToast();
   const { t } = useLanguage();
@@ -58,6 +61,13 @@ export default function Repository() {
         setActiveTab(tabParam);
     }
   }, []);
+
+  useEffect(() => {
+    if (!loading && location.hash) {
+      const el = document.getElementById(location.hash.slice(1));
+      if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    }
+  }, [loading, location.hash]);
 
   useEffect(() => {
     if (debouncedSearchQuery !== initialSearch) {
@@ -116,31 +126,37 @@ export default function Repository() {
     }
   };
 
-  const uniqueTopics = useMemo(() => {
-    const topics = new Set<string>();
-    posts.forEach(post => {
-        if (post.subcategory && post.is_public) {
-            topics.add(post.subcategory);
-        }
+  const visiblePosts = useMemo(
+    () => posts.filter(post => isAdmin || post.is_public),
+    [posts, isAdmin]
+  );
+
+  const topicCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    visiblePosts.forEach(post => {
+      const key = post.category || 'Umum';
+      counts.set(key, (counts.get(key) || 0) + 1);
     });
-    return Array.from(topics).slice(0, 8);
-  }, [posts]);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [visiblePosts]);
 
-  const toggleExpand = useCallback((id: string) => {
-      setExpandedPosts(prev => {
-        const newSet = new Set(prev);
-        if (newSet.has(id)) {
-            newSet.delete(id);
-        } else {
-            newSet.add(id);
-        }
-        return newSet;
-      });
-  }, []);
+  const seriesList = useMemo(() => {
+    const groups = new Map<string, number>();
+    visiblePosts.forEach(post => {
+      const key = post.subcategory || post.category;
+      if (key) groups.set(key, (groups.get(key) || 0) + 1);
+    });
+    return [...groups.entries()].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  }, [visiblePosts]);
 
-  const handleCopyLink = useCallback((e: React.MouseEvent, id: string) => {
+  const mostRead = useMemo(
+    () => [...visiblePosts].sort((a, b) => (b.view_count || 0) - (a.view_count || 0)).slice(0, 4),
+    [visiblePosts]
+  );
+
+  const handleCopyLink = useCallback((e: React.MouseEvent, post: Post) => {
       e.stopPropagation();
-      const url = `${window.location.origin}/post/${id}`;
+      const url = `${window.location.origin}${postPath(post)}`;
       navigator.clipboard.writeText(url);
       toast(t('post.linkCopied'), "success");
   }, [toast, t]);
@@ -251,8 +267,13 @@ export default function Repository() {
         post.subcategory?.toLowerCase().includes(lowerQuery)
       );
     }
-    setFilteredPosts(filtered);
-  }, [debouncedSearchQuery, posts, isAdmin, loading, activeTab, isBookmarked]);
+    const sorted = [...filtered];
+    if (sortMode === 'oldest') sorted.sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at));
+    else if (sortMode === 'most-read') sorted.sort((a, b) => (b.view_count || 0) - (a.view_count || 0));
+    else if (sortMode === 'most-liked') sorted.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+    else sorted.sort((a, b) => Number(b.is_pinned || false) - Number(a.is_pinned || false) || +new Date(b.created_at) - +new Date(a.created_at));
+    setFilteredPosts(sorted);
+  }, [debouncedSearchQuery, posts, isAdmin, loading, activeTab, isBookmarked, sortMode]);
 
   const stats = {
     total: posts.length,
@@ -276,10 +297,45 @@ export default function Repository() {
     tabs.push({ id: 'Bookmarks', label: 'Bookmarks', icon: Bookmark });
   }
 
+  const renderPostActions = (post: Post) => (
+    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+      <BookmarkIcon isBookmarked={isBookmarked(post.id)}
+        onClick={() => handleBookmarkToggle({ id: post.id, title: post.title, excerpt: post.excerpt, category: post.category })}
+        size={16} />
+      <button onClick={(e) => handleCopyLink(e, post)}
+        className="p-2 rounded-full bg-secondary text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+        title={t('post.copyLink')} aria-label={t('post.copyLink')}>
+        <LinkIcon size={14} aria-hidden="true" />
+      </button>
+      {isAdmin && (
+        <>
+          <Link to={`/editor/${post.id}`} className="p-2 rounded-full hover:bg-secondary text-muted-foreground hover:text-primary transition-colors" title="Edit Post" aria-label="Edit post">
+            <Edit3 size={14} aria-hidden="true" />
+          </Link>
+          <button onClick={(e) => togglePin(e, post)}
+            className={cn("p-2 rounded-full hover:bg-secondary transition-colors", post.is_pinned ? "text-primary bg-primary/10" : "text-muted-foreground")}
+            title={post.is_pinned ? t('repo.unpin') : t('repo.pin')} aria-label={post.is_pinned ? 'Unpin post' : 'Pin post'}>
+            {post.is_pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
+          </button>
+          <button onClick={(e) => toggleVisibility(e, post)}
+            className={cn("p-2 rounded-full hover:bg-secondary transition-colors", post.is_public ? "text-emerald-500" : "text-orange-500")}
+            title={post.is_public ? t('repo.makePrivate') : t('repo.makePublic')} aria-label={post.is_public ? 'Make private' : 'Make public'}>
+            {post.is_public ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
+          </button>
+          <button onClick={(e) => confirmDelete(e, post.id)}
+            className="p-2 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+            title={t('repo.delete')} aria-label="Delete post">
+            <Trash2 size={14} aria-hidden="true" />
+          </button>
+        </>
+      )}
+    </div>
+  );
+
   if (loading) {
     return (
-      <div className="min-h-screen pt-32 px-5 md:px-8 max-w-7xl mx-auto pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="min-h-screen pt-28 md:pt-32 lg:pt-16 px-5 md:px-7 max-w-[1240px] mx-auto pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-10 lg:gap-14">
           <div className="lg:col-span-8 space-y-8">
             <div className="animate-pulse space-y-4">
               <div className="h-6 w-40 bg-secondary rounded-full"></div>
@@ -302,7 +358,7 @@ export default function Repository() {
   }
 
   return (
-    <div className="min-h-screen pt-32 px-5 md:px-8 max-w-7xl mx-auto pb-20">
+    <div className="min-h-screen pt-28 md:pt-32 lg:pt-16 px-5 md:px-7 max-w-[1240px] mx-auto pb-20">
       <ConfirmDialog 
         isOpen={!!deleteId}
         title={t('repo.deleteTitle')}
@@ -313,56 +369,76 @@ export default function Repository() {
         onCancel={() => setDeleteId(null)}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-10 lg:gap-14">
         
-        <div className="lg:col-span-8 flex flex-col gap-8">
+        <div className="min-w-0 flex flex-col gap-6">
             
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+            <section className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-8 items-end pb-2">
                 <div>
-                    <div className="inline-flex items-center gap-3 px-4 py-1.5 mb-4 rounded-full bg-secondary text-foreground text-[10px] font-bold tracking-[0.2em] uppercase border border-border/50">
-                        <span className="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
-                        {t('nav.digitalGarden')}
-                    </div>
-                    <h1 className="text-3xl md:text-5xl font-serif font-bold text-foreground mb-3 tracking-tight">
-                        {t('repo.title')}
-                    </h1>
-                    <p className="text-muted-foreground max-w-md text-sm md:text-base leading-relaxed">
-                        {t('repo.desc')}
+                    <p className="flex items-center gap-2.5 text-[11px] font-bold tracking-[0.18em] uppercase text-primary mb-4">
+                        <span className="w-[7px] h-[7px] rounded-full bg-primary" aria-hidden="true"></span>
+                        Public archive · Digital garden
                     </p>
+                    <h1 className="text-[38px] md:text-[48px] font-bold text-foreground leading-[1.02] tracking-tight mb-4">
+                        Notes that keep growing.
+                    </h1>
+                    <p className="text-muted-foreground max-w-[560px] text-base md:text-[17px] leading-relaxed">
+                        Catatan, penelitian, puisi, dan eksplorasi teknologi — dirawat sebagai taman digital, saling terhubung dan terus bertumbuh.
+                    </p>
+                    <div className="flex items-center gap-3 mt-6">
+                      {bookmarks.length > 0 && (
+                        <button onClick={() => setShowBookmarks(true)}
+                          className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-secondary text-foreground text-sm font-bold hover:bg-secondary/80 transition-colors border border-border"
+                          aria-label={`View ${bookmarks.length} bookmarks`}>
+                          <Bookmark size={16} className="text-primary" aria-hidden="true" /> {bookmarks.length}
+                        </button>
+                      )}
+                      {isAdmin && (
+                          <Link to="/editor/new" className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-bold hover:opacity-90 transition-opacity">
+                              <Plus size={17} aria-hidden="true" /> {t('repo.newEntry')}
+                          </Link>
+                      )}
+                    </div>
                 </div>
-                
-                <div className="flex items-center gap-3">
-                  {bookmarks.length > 0 && (
-                    <button 
-                      onClick={() => setShowBookmarks(true)}
-                      className="flex items-center gap-2 px-5 py-3 rounded-full bg-secondary text-foreground font-bold hover:bg-amber-500/10 transition-all group shadow-sm border border-border"
-                      aria-label={`View ${bookmarks.length} bookmarks`}
-                    >
-                      <Bookmark size={18} className="text-amber-500 group-hover:scale-110 transition-transform" aria-hidden="true" />
-                      <span className="text-sm">{bookmarks.length}</span>
-                    </button>
-                  )}
-                  
-                  {isAdmin && (
-                      <Link to="/editor/new" className="flex items-center gap-2 px-6 py-4 rounded-full bg-primary text-primary-foreground font-bold hover:opacity-90 transition-all group shrink-0 shadow-sm">
-                          <Plus size={20} className="group-hover:rotate-90 transition-transform" aria-hidden="true" /> 
-                          {t('repo.newEntry')}
-                      </Link>
-                  )}
-                </div>
-            </div>
 
-            <div className="bg-card/80 backdrop-blur-xl border border-border/60 rounded-[2rem] md:rounded-full p-2 shadow-sm flex flex-col md:flex-row gap-3 justify-between items-center sticky top-[6.5rem] z-30 transition-all">
+                <article id="about" className="scroll-mt-28 bg-card border border-border rounded-[1.75rem] p-6 shadow-sm">
+                    <div className="flex items-center gap-4 mb-4">
+                        <div className="w-14 h-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xl font-bold shrink-0" aria-hidden="true">B</div>
+                        <div className="min-w-0">
+                            <h2 className="text-lg font-bold text-foreground leading-tight">Bias Fajar Khaliq</h2>
+                            <p className="text-[10px] text-primary font-bold mt-1 uppercase tracking-[0.14em]">Industrial Pro &amp; Dev · West Java</p>
+                        </div>
+                    </div>
+                    <p className="text-sm text-muted-foreground leading-relaxed mb-5">
+                        Specializing in <strong className="text-foreground">Water Treatment Technology</strong> and <strong className="text-foreground">Android System Development</strong>. Driven by efficiency, HSE compliance, and open-source collaboration.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 mb-5">
+                        {['Water Treatment', 'Android Dev', 'AutoCAD', 'Data Analysis'].map(skill => (
+                            <span key={skill} className="px-2.5 py-1 rounded-full border border-border text-xs text-muted-foreground">{skill}</span>
+                        ))}
+                    </div>
+                    <div className="flex gap-2 pt-4 border-t border-border">
+                        <a href="https://xdaforums.com/m/khaliq-morpheus.13212421/" target="_blank" rel="noreferrer" className="flex-1 inline-flex justify-center items-center gap-1.5 text-xs font-bold text-foreground bg-secondary py-2.5 rounded-full hover:bg-primary hover:text-primary-foreground transition-colors">
+                            XDA Profile <ExternalLink size={12} aria-hidden="true" />
+                        </a>
+                        <a href="https://github.com/Bias8145" target="_blank" rel="noreferrer" className="flex-1 inline-flex justify-center items-center gap-1.5 text-xs font-bold text-foreground bg-secondary py-2.5 rounded-full hover:bg-primary hover:text-primary-foreground transition-colors">
+                            GitHub <Github size={12} aria-hidden="true" />
+                        </a>
+                    </div>
+                </article>
+            </section>
+
+            <div className="border-y border-border py-3 flex flex-col md:flex-row gap-3 justify-between md:items-center">
                 
-                <div className="flex gap-1 overflow-x-auto w-full md:w-auto no-scrollbar" role="tablist" aria-label="Category filters">
+                <div className="flex gap-1 overflow-x-auto w-full md:w-auto no-scrollbar -mx-1 px-1" role="tablist" aria-label="Category filters">
                     {tabs.map(tab => (
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}
                             className={cn(
-                                "px-5 py-2.5 rounded-full text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2",
+                                "px-4 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2",
                                 activeTab === tab.id 
-                                    ? "bg-primary text-primary-foreground shadow-md" 
+                                    ? "bg-primary text-primary-foreground" 
                                     : "bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground"
                             )}
                             role="tab"
@@ -402,6 +478,16 @@ export default function Repository() {
                             </button>
                         )}
                     </div>
+                    <label className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground shrink-0">
+                        Sort
+                        <select value={sortMode} onChange={(e) => setSortMode(e.target.value as typeof sortMode)}
+                            className="bg-transparent text-foreground font-semibold text-xs focus:outline-none cursor-pointer" aria-label="Sort posts">
+                            <option value="latest">Latest</option>
+                            <option value="oldest">Oldest</option>
+                            <option value="most-read">Most read</option>
+                            <option value="most-liked">Most liked</option>
+                        </select>
+                    </label>
                     <div className="w-px h-5 bg-border/80 mx-1 hidden md:block" aria-hidden="true"></div>
                     <div className="hidden md:flex gap-1 pr-1" role="group" aria-label="View mode">
                         <button 
@@ -424,335 +510,166 @@ export default function Repository() {
                 </div>
             </div>
 
-            <div 
-              className={cn(viewMode === 'grid' ? "grid grid-cols-1 md:grid-cols-2 gap-5" : "space-y-4")}
-              role="tabpanel"
-              aria-label={`${activeTab} posts`}
-              id={`${activeTab}-panel`}
-            >
-                <AnimatePresence mode="popLayout">
-                    {filteredPosts.map((post, index) => {
-                        const isExpanded = expandedPosts.has(post.id);
-                        const readTime = calculateReadingTime(post.content);
-                        const postIsBookmarked = isBookmarked(post.id);
-
-                        return (
-                        <motion.article
-                            key={post.id}
-                            layout
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            transition={{ delay: index * 0.05, duration: 0.2 }}
-                            onClick={() => { if (viewMode === 'list') toggleExpand(post.id); }}
-                            className={cn(
-                                "bg-card border rounded-[2rem] transition-all duration-300 relative overflow-hidden flex flex-col shadow-sm group",
-                                post.status === 'draft' ? "border-orange-500/30 bg-orange-500/5" : "border-border hover:border-primary/50",
-                                viewMode === 'list' ? "p-5 md:p-6 cursor-pointer" : "p-6 md:p-8 h-full"
-                            )}
-                        >
-                            {post.status === 'draft' && (
-                                <div className="absolute top-0 right-0 px-4 py-1.5 bg-orange-500 text-white text-[10px] font-bold uppercase tracking-wider rounded-bl-2xl z-20">
-                                    Draft
-                                </div>
-                            )}
-
-                            <div className={cn("flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10", viewMode === 'grid' && "mb-5")}>
-                                <div className="flex flex-wrap items-center gap-2">
-                                    {post.is_pinned && (
-                                        <span className="flex items-center gap-1.5 px-3 py-1 bg-primary/10 border border-primary/20 rounded-full text-[10px] font-bold text-primary uppercase tracking-wider">
-                                            <Pin size={12} className="fill-current" aria-hidden="true" /> Pinned
-                                        </span>
-                                    )}
-                                    <span className={cn(
-                                        "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border",
-                                        post.category === 'Catatan' ? "bg-blue-500/10 text-blue-600 border-blue-500/20" :
-                                        post.category === 'Penelitian' ? "bg-purple-500/10 text-purple-600 border-purple-500/20" :
-                                        "bg-primary/10 text-primary border-primary/20"
-                                    )}>
-                                        {post.category || 'Umum'}
-                                    </span>
-                                    
-                                    {post.subcategory && (
-                                        <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium bg-secondary px-3 py-1 rounded-full">
-                                            {post.subcategory}
-                                        </span>
-                                    )}
-                                </div>
-                                
-                                <div className="flex items-center gap-4">
-                                    <time className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider flex items-center gap-1" dateTime={post.created_at}>
-                                        <Clock size={12} aria-hidden="true" /> {format(new Date(post.created_at), 'MMM d, yyyy')}
-                                    </time>
-                                    
-                                    {viewMode === 'list' && (
-                                        <div className={cn(
-                                            "w-7 h-7 rounded-full flex items-center justify-center transition-all duration-500 shrink-0 border",
-                                            isExpanded 
-                                                ? "bg-primary text-primary-foreground border-primary rotate-45 shadow-sm" 
-                                                : "bg-secondary text-muted-foreground border-transparent group-hover:bg-primary/10 group-hover:text-primary"
-                                        )} aria-hidden="true">
-                                            <Plus size={14} strokeWidth={3} />
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            <Link 
-                                to={`/post/${post.id}`} 
-                                onClick={(e) => e.stopPropagation()} 
-                                className={cn("block mt-4 relative z-10", viewMode === 'grid' && "flex-grow")}
-                            >
-                                <h2 className="text-xl md:text-2xl font-serif font-bold text-foreground hover:text-primary transition-colors leading-tight pr-8">
-                                    <HighlightText text={post.title} query={debouncedSearchQuery} />
-                                </h2>
+            <div role="tabpanel" aria-label={`${activeTab} posts`} id={`${activeTab}-panel`}>
+                {filteredPosts.length === 0 ? (
+                    <EmptyState
+                        icon={activeTab === 'Bookmarks' ? Bookmark : Filter}
+                        title={activeTab === 'Bookmarks' ? 'No bookmarks yet' : t('repo.noEntries')}
+                        description={activeTab === 'Bookmarks' ? 'Save posts to read later by clicking the bookmark icon.' : 'Try adjusting your search or filter criteria'}
+                        action={isAdmin && activeTab !== 'Bookmarks' ? (
+                            <Link to="/editor/new" className="text-primary text-sm font-bold hover:underline">{t('repo.newEntry')}</Link>
+                        ) : undefined}
+                    />
+                ) : (
+                  <>
+                    {(() => { const post = filteredPosts[0]; return (
+                      <article className="relative bg-card border border-border rounded-[1.75rem] p-6 md:p-8 mb-2 shadow-sm">
+                        {post.status === 'draft' && (
+                          <span className="absolute top-0 right-6 px-3 py-1 bg-orange-500 text-white text-[10px] font-bold uppercase tracking-wider rounded-b-xl">Draft</span>
+                        )}
+                        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary mb-4">
+                          {post.is_pinned ? 'Featured · Pinned' : 'Featured'} · {post.category || 'Umum'}{post.subcategory ? ` · ${post.subcategory}` : ''}
+                        </p>
+                        <Link to={postPath(post)} className="block">
+                          <h2 className="text-[26px] md:text-[32px] font-bold leading-[1.15] tracking-tight text-foreground hover:text-primary transition-colors">
+                            <HighlightText text={post.title} query={debouncedSearchQuery} />
+                          </h2>
+                        </Link>
+                        <p className="text-muted-foreground text-[15px] leading-relaxed mt-3 max-w-[640px] line-clamp-3">
+                          <HighlightText text={post.summary || post.excerpt || post.content.substring(0, 200) + '...'} query={debouncedSearchQuery} />
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 mt-6 text-[13px] text-muted-foreground">
+                          <time dateTime={post.created_at}>{format(new Date(post.created_at), 'MMM d, yyyy')}</time>
+                          <span>{calculateReadingTime(post.content)} min read</span>
+                          <span className="hidden sm:inline">/post/{postPath(post).slice(6)}</span>
+                          <span className="ml-auto flex items-center gap-2">
+                            {renderPostActions(post)}
+                            <Link to={postPath(post)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground text-background text-[13px] font-bold hover:opacity-90 transition-opacity">
+                              Read <ArrowUpRight size={14} aria-hidden="true" />
                             </Link>
+                          </span>
+                        </div>
+                      </article>
+                    ); })()}
 
-                            {post.is_pinned && post.summary && (
-                                <div className="mt-4 mb-2 bg-primary/5 border border-primary/10 rounded-2xl p-4 flex items-start gap-3 relative z-10">
-                                    <Quote size={16} className="text-primary mt-0.5 shrink-0" aria-hidden="true" />
-                                    <p className="text-sm text-foreground/80 italic font-medium leading-relaxed">
-                                        {post.summary}
-                                    </p>
-                                </div>
-                            )}
-
-                            {viewMode === 'grid' && (
-                                <p className="text-muted-foreground text-sm line-clamp-2 leading-relaxed mt-3 relative z-10">
-                                    <HighlightText text={post.excerpt || post.content.substring(0, 150) + "..."} query={debouncedSearchQuery} />
-                                </p>
-                            )}
-
-                            <AnimatePresence>
-                                {(isExpanded || viewMode === 'grid') && (
-                                    <motion.div
-                                        initial={viewMode === 'list' ? { height: 0, opacity: 0, marginTop: 0 } : false}
-                                        animate={viewMode === 'list' ? { height: 'auto', opacity: 1, marginTop: 16 } : false}
-                                        exit={viewMode === 'list' ? { height: 0, opacity: 0, marginTop: 0 } : false}
-                                        className="overflow-hidden relative z-10"
-                                    >
-                                        <div className={cn("flex flex-col gap-4", viewMode === 'grid' ? "mt-6 pt-5 border-t border-border" : "pt-4 border-t border-border")}>
-                                            
-                                            {viewMode === 'list' && (
-                                                <p className="text-muted-foreground text-sm leading-relaxed">
-                                                    <HighlightText text={post.excerpt || post.content.substring(0, 200) + "..."} query={debouncedSearchQuery} />
-                                                </p>
-                                            )}
-
-                                            <div className="flex items-center justify-between w-full flex-wrap gap-4">
-                                                <div className="flex items-center gap-3 text-muted-foreground" aria-label="Post statistics">
-                                                    <span className="flex items-center gap-1.5 text-xs font-medium bg-secondary px-3 py-1.5 rounded-full" title="Views">
-                                                        <Eye size={14} aria-hidden="true" /> {post.view_count || 0}
-                                                    </span>
-                                                    <span className="flex items-center gap-1.5 text-xs font-medium bg-secondary px-3 py-1.5 rounded-full" title="Likes">
-                                                        <Heart size={14} aria-hidden="true" /> {post.likes || 0}
-                                                    </span>
-                                                    <span className="flex items-center gap-1.5 text-xs font-medium bg-secondary px-3 py-1.5 rounded-full" title="Est. Read Time">
-                                                        <Clock size={14} aria-hidden="true" /> {readTime} min
-                                                    </span>
-                                                </div>
-                                                
-                                                <div className="flex items-center gap-2">
-                                                    <BookmarkIcon
-                                                      isBookmarked={postIsBookmarked}
-                                                      onClick={() => handleBookmarkToggle({
-                                                        id: post.id,
-                                                        title: post.title,
-                                                        excerpt: post.excerpt,
-                                                        category: post.category
-                                                      })}
-                                                      size={16}
-                                                    />
-                                                    
-                                                    <button 
-                                                        onClick={(e) => handleCopyLink(e, post.id)}
-                                                        className="p-2 rounded-full bg-secondary text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors"
-                                                        title={t('post.copyLink')}
-                                                        aria-label={t('post.copyLink')}
-                                                    >
-                                                        <LinkIcon size={14} aria-hidden="true" />
-                                                    </button>
-
-                                                    {isAdmin && (
-                                                        <div className="flex items-center gap-1 border-x border-border px-2 mx-1">
-                                                            <Link 
-                                                                to={`/editor/${post.id}`}
-                                                                onClick={(e) => e.stopPropagation()}
-                                                                className="p-2 rounded-full hover:bg-secondary transition-colors text-muted-foreground hover:text-primary"
-                                                                title="Edit Post"
-                                                                aria-label="Edit post"
-                                                            >
-                                                                <Edit3 size={14} aria-hidden="true" />
-                                                            </Link>
-                                                            <button 
-                                                                onClick={(e) => togglePin(e, post)}
-                                                                className={cn("p-2 rounded-full hover:bg-secondary transition-colors", post.is_pinned ? "text-primary bg-primary/10" : "text-muted-foreground")}
-                                                                title={post.is_pinned ? t('repo.unpin') : t('repo.pin')}
-                                                                aria-label={post.is_pinned ? 'Unpin post' : 'Pin post'}
-                                                            >
-                                                                {post.is_pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
-                                                            </button>
-                                                            <button 
-                                                                onClick={(e) => toggleVisibility(e, post)}
-                                                                className={cn("p-2 rounded-full hover:bg-secondary transition-colors", post.is_public ? "text-emerald-500 bg-emerald-500/10" : "text-orange-500 bg-orange-500/10")}
-                                                                title={post.is_public ? t('repo.makePrivate') : t('repo.makePublic')}
-                                                                aria-label={post.is_public ? 'Make private' : 'Make public'}
-                                                            >
-                                                                {post.is_public ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
-                                                            </button>
-                                                            <button 
-                                                                onClick={(e) => confirmDelete(e, post.id)}
-                                                                className="p-2 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-                                                                title={t('repo.delete')}
-                                                                aria-label="Delete post"
-                                                            >
-                                                                <Trash2 size={14} aria-hidden="true" />
-                                                            </button>
-                                                        </div>
-                                                    )}
-                                                    
-                                                    <Link 
-                                                        to={`/post/${post.id}`} 
-                                                        onClick={(e) => e.stopPropagation()}
-                                                        className="inline-flex items-center gap-2 text-xs font-bold text-primary bg-primary/10 hover:bg-primary hover:text-primary-foreground px-4 py-2 rounded-full transition-colors"
-                                                    >
-                                                        Read Full <ChevronRight size={14} aria-hidden="true" />
-                                                    </Link>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                        </motion.article>
-                        );
-                    })}
-                </AnimatePresence>
-
-                {filteredPosts.length === 0 && (
-                    <div className="col-span-full">
-                        <EmptyState 
-                            icon={activeTab === 'Bookmarks' ? Bookmark : Filter}
-                            title={activeTab === 'Bookmarks' ? 'No bookmarks yet' : t('repo.noEntries')}
-                            description={activeTab === 'Bookmarks' ? 'Save posts to read later by clicking the bookmark icon.' : 'Try adjusting your search or filter criteria'}
-                            action={
-                                isAdmin && activeTab !== 'Bookmarks' ? (
-                                    <Link to="/editor/new" className="text-primary text-sm font-bold hover:underline">
-                                        {t('repo.newEntry')}
-                                    </Link>
-                                ) : undefined
-                            }
-                        />
+                    <div className={cn(viewMode === 'grid' ? "grid grid-cols-1 md:grid-cols-2 gap-x-8" : "")}>
+                      {filteredPosts.slice(1).map(post => (
+                        <article key={post.id} className="group grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[92px_minmax(0,1fr)_auto] gap-x-5 gap-y-2 py-6 border-b border-border items-start">
+                          <div className="hidden md:block text-[13px] text-muted-foreground leading-relaxed pt-1">
+                            {format(new Date(post.created_at), 'MMM yyyy')}
+                            <span className="block">{calculateReadingTime(post.content)} min</span>
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary mb-1.5">
+                              {post.category || 'Umum'}{post.subcategory ? ` · ${post.subcategory}` : ''}{post.status === 'draft' ? ' · Draft' : ''}{post.is_pinned ? ' · Pinned' : ''}
+                            </p>
+                            <Link to={postPath(post)} className="block">
+                              <h3 className="text-lg md:text-[21px] font-bold leading-snug tracking-tight text-foreground group-hover:text-primary transition-colors">
+                                <HighlightText text={post.title} query={debouncedSearchQuery} />
+                              </h3>
+                            </Link>
+                            <p className="text-muted-foreground text-sm leading-relaxed mt-1.5 line-clamp-2">
+                              <HighlightText text={post.excerpt || post.content.substring(0, 160) + '...'} query={debouncedSearchQuery} />
+                            </p>
+                            <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
+                              <span className="md:hidden">{format(new Date(post.created_at), 'MMM d, yyyy')} · {calculateReadingTime(post.content)} min</span>
+                              <span className="hidden md:inline-flex items-center gap-1"><Eye size={13} aria-hidden="true" /> {post.view_count || 0}</span>
+                              <span className="hidden md:inline-flex items-center gap-1"><Heart size={13} aria-hidden="true" /> {post.likes || 0}</span>
+                              {renderPostActions(post)}
+                            </div>
+                          </div>
+                          <Link to={postPath(post)} aria-label={`Read ${post.title}`}
+                            className="text-muted-foreground group-hover:text-primary transition-colors pt-1">
+                            <ArrowUpRight size={19} aria-hidden="true" />
+                          </Link>
+                        </article>
+                      ))}
                     </div>
+                  </>
                 )}
             </div>
         </div>
 
-        <aside className="lg:col-span-4 space-y-6" aria-label="Sidebar">
-            
-            <article className="bg-card border border-border rounded-[2.5rem] p-8 relative overflow-hidden group hover:border-primary/50 transition-colors shadow-sm">
-                <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity pointer-events-none" aria-hidden="true">
-                    <User size={120} />
-                </div>
-                
-                <div className="relative z-10">
-                    <div className="flex items-center gap-4 mb-6">
-                        <div className="w-16 h-16 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                            <User size={28} aria-hidden="true" />
-                        </div>
-                        <div>
-                            <h3 className="text-xl font-bold text-foreground leading-tight">Bias Fajar Khaliq</h3>
-                            <p className="text-xs text-primary font-bold mt-1 uppercase tracking-wider">Industrial Pro & Dev</p>
-                        </div>
+        <aside className="min-w-0 space-y-10 lg:pt-2" aria-label="Sidebar">
+            {lastRead && (
+                <section className="border border-border rounded-[1.5rem] p-5" aria-label="Continue reading">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary mb-3">Continue reading</h3>
+                    <Link to={`/post/${lastRead.slug}`} className="font-bold text-foreground leading-snug hover:text-primary transition-colors line-clamp-2">
+                        {lastRead.title}
+                    </Link>
+                    <div className="h-[5px] bg-secondary rounded-full mt-4 mb-2 overflow-hidden" aria-hidden="true">
+                        <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(100, Math.max(0, lastRead.progress))}%` }} />
                     </div>
-
-                    <p className="text-sm text-muted-foreground leading-relaxed mb-8">
-                        Specializing in <strong>Water Treatment Technology</strong> and <strong>Android System Development</strong>. Driven by efficiency, HSE compliance, and open-source collaboration.
-                    </p>
-
-                    <div className="flex flex-wrap gap-2 mb-8">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary text-[10px] font-bold text-foreground"><Cpu size={12} aria-hidden="true" /> AutoCAD</span>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary text-[10px] font-bold text-foreground"><Database size={12} aria-hidden="true" /> Data Analysis</span>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary text-[10px] font-bold text-foreground"><Smartphone size={12} aria-hidden="true" /> Android Dev</span>
-                    </div>
-
-                    <div className="flex gap-3 pt-6 border-t border-border">
-                        <a href="https://xdaforums.com/m/khaliq-morpheus.13212421/" target="_blank" rel="noreferrer" className="flex-1 inline-flex justify-center items-center gap-2 text-xs font-bold text-foreground bg-secondary py-3 rounded-full hover:bg-primary hover:text-primary-foreground transition-colors border border-transparent">
-                            XDA Profile <ExternalLink size={12} aria-hidden="true" />
-                        </a>
-                        <a href="https://github.com/Bias8145" target="_blank" rel="noreferrer" className="flex-1 inline-flex justify-center items-center gap-2 text-xs font-bold text-foreground bg-secondary py-3 rounded-full hover:bg-primary hover:text-primary-foreground transition-colors border border-transparent">
-                            GitHub <Github size={12} aria-hidden="true" />
-                        </a>
-                    </div>
-                </div>
-            </article>
-
-            {uniqueTopics.length > 0 && (
-                <nav className="bg-card border border-border rounded-[2.5rem] p-8 shadow-sm" aria-label="Popular topics">
-                    <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-6 flex items-center gap-2">
-                        <Hash size={18} className="text-primary" aria-hidden="true" /> Popular Topics
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                        {uniqueTopics.map(topic => (
-                            <button
-                                key={topic}
-                                onClick={() => setActiveTab(topic)}
-                                className={cn(
-                                    "px-4 py-2 rounded-full text-xs font-bold transition-all border",
-                                    activeTab === topic 
-                                        ? "bg-primary text-primary-foreground border-primary" 
-                                        : "bg-secondary text-muted-foreground border-border hover:border-primary/50 hover:text-foreground"
-                                )}
-                            >
-                                {topic}
-                            </button>
-                        ))}
-                    </div>
-                </nav>
+                    <p className="text-[13px] text-muted-foreground">{Math.round(lastRead.progress)}% read</p>
+                </section>
             )}
 
-            <section className="bg-card border border-border rounded-[2.5rem] p-8 shadow-sm" aria-label="Repository statistics">
-                <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-6 flex items-center gap-2">
-                    <TrendingUp size={18} className="text-primary" aria-hidden="true" /> Repository Stats
-                </h3>
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-secondary p-5 rounded-[1.5rem] border border-border">
-                        <p className="text-3xl font-serif font-bold text-foreground">{stats.public}</p>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-2">Public Entries</p>
-                    </div>
-                    <div className="bg-secondary p-5 rounded-[1.5rem] border border-border">
-                        <p className="text-3xl font-serif font-bold text-foreground">{stats.research}</p>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-2">Research Papers</p>
-                    </div>
-                    <div className="bg-secondary p-5 rounded-[1.5rem] border border-border">
-                        <p className="text-3xl font-serif font-bold text-foreground">{totalViews}</p>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-2">Total Reads</p>
-                    </div>
-                    <div className="bg-secondary p-5 rounded-[1.5rem] border border-border">
-                        <p className="text-3xl font-serif font-bold text-foreground">{totalLikes}</p>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-2">Appreciations</p>
-                    </div>
-                </div>
-            </section>
+            {topicCounts.length > 0 && (
+                <section id="topics" className="scroll-mt-28" aria-label="Topics">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground mb-2">Topics</h3>
+                    {topicCounts.map(([topic, count]) => (
+                        <button key={topic} onClick={() => setActiveTab(activeTab === topic ? 'All' : topic)}
+                            className={cn("w-full flex items-center justify-between py-2.5 border-b border-border text-[15px] text-left transition-colors",
+                                activeTab === topic ? "text-primary font-bold" : "text-foreground hover:text-primary")}>
+                            <span>{topic}</span>
+                            <span className="text-muted-foreground text-sm">{count}</span>
+                        </button>
+                    ))}
+                </section>
+            )}
+
+            {seriesList.length > 0 && (
+                <section id="series" className="scroll-mt-28" aria-label="Series">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground mb-2">Series</h3>
+                    {seriesList.map(([name, count]) => (
+                        <button key={name} onClick={() => setActiveTab(activeTab === name ? 'All' : name)}
+                            className={cn("w-full text-left border border-border rounded-[1.25rem] p-4 mb-3 transition-colors hover:border-primary/60",
+                                activeTab === name && "border-primary")}>
+                            <span className="block font-bold text-foreground leading-snug">{name}</span>
+                            <span className="block text-[13px] text-muted-foreground mt-1">{count} entries</span>
+                        </button>
+                    ))}
+                </section>
+            )}
+
+            {mostRead.length > 0 && (
+                <section aria-label="Most read">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground mb-2">Most read</h3>
+                    {mostRead.map(post => (
+                        <Link key={post.id} to={postPath(post)}
+                            className="flex items-start justify-between gap-3 py-2.5 border-b border-border text-[15px] text-foreground hover:text-primary transition-colors">
+                            <span className="line-clamp-2">{post.title}</span>
+                            <span className="flex items-center gap-1 text-[13px] text-muted-foreground shrink-0 pt-0.5">
+                                <Eye size={13} aria-hidden="true" /> {post.view_count || 0}
+                            </span>
+                        </Link>
+                    ))}
+                </section>
+            )}
 
             {isAdmin && (
-                <section className="bg-primary/10 border border-primary/20 rounded-[2.5rem] p-8 shadow-sm" aria-label="Admin overview">
-                    <h3 className="text-sm font-bold text-primary uppercase tracking-wider mb-6 flex items-center gap-2">
-                        <Layers size={18} aria-hidden="true" /> Admin Overview
-                    </h3>
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between bg-card/80 backdrop-blur-sm p-4 rounded-2xl border border-border/50 shadow-sm">
-                            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Drafts</span>
-                            <span className="text-lg font-bold text-orange-500" aria-live="polite">{stats.drafts}</span>
+                <section className="bg-primary/10 border border-primary/20 rounded-[1.5rem] p-5" aria-label="Admin overview">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary mb-4">Admin overview</h3>
+                    <div className="space-y-2 text-sm">
+                        <div className="flex items-center justify-between bg-card/80 px-4 py-3 rounded-xl border border-border/50">
+                            <span className="text-muted-foreground">Drafts</span>
+                            <span className="font-bold text-orange-500">{stats.drafts}</span>
                         </div>
-                        <div className="flex items-center justify-between bg-card/80 backdrop-blur-sm p-4 rounded-2xl border border-border/50 shadow-sm">
-                            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Visitors Today</span>
-                            <span className="text-lg font-bold text-blue-500" aria-live="polite">{siteVisits}</span>
+                        <div className="flex items-center justify-between bg-card/80 px-4 py-3 rounded-xl border border-border/50">
+                            <span className="text-muted-foreground">Visitors today</span>
+                            <span className="font-bold text-foreground">{siteVisits}</span>
+                        </div>
+                        <div className="flex items-center justify-between bg-card/80 px-4 py-3 rounded-xl border border-border/50">
+                            <span className="text-muted-foreground">Total reads</span>
+                            <span className="font-bold text-foreground">{totalViews}</span>
+                        </div>
+                        <div className="flex items-center justify-between bg-card/80 px-4 py-3 rounded-xl border border-border/50">
+                            <span className="text-muted-foreground">Appreciations</span>
+                            <span className="font-bold text-foreground">{totalLikes}</span>
                         </div>
                     </div>
                 </section>
             )}
-            
         </aside>
       </div>
 

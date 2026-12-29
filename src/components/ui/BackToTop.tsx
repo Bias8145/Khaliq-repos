@@ -40,7 +40,7 @@ export function BackToTop({ threshold = 300, className }: BackToTopProps) {
           exit={{ opacity: 0, scale: 0.5, y: 20 }}
           onClick={scrollToTop}
           className={cn(
-            "fixed bottom-24 md:bottom-8 right-5 md:right-8 z-40",
+            "fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-8 right-5 md:right-8 z-40",
             "p-3.5 rounded-full bg-primary text-primary-foreground",
             "shadow-sm hover:opacity-90 hover:scale-105 transition-all",
             "group",
