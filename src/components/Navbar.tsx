@@ -21,6 +21,7 @@ export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [showPalette, setShowPalette] = useState(false);
+  const [activeSection, setActiveSection] = useState('repository');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -34,6 +35,7 @@ export default function Navbar() {
   }, []);
 
   const goSection = (id: string) => {
+    setActiveSection(id);
     if (location.pathname !== '/') {
       navigate(`/#${id}`);
     } else {
@@ -83,10 +85,10 @@ export default function Navbar() {
       <nav className={cn(
           "fixed left-1/2 -translate-x-1/2 z-50 transition-all duration-500 ease-out flex items-center",
           scrolled
-            ? "top-3 w-[calc(100%-2rem)] max-w-[1240px] bg-card/90 backdrop-blur-xl border border-border/80 shadow-sm rounded-full py-2 px-3 md:px-4"
-            : "top-4 w-[calc(100%-2rem)] max-w-[1240px] bg-card/70 backdrop-blur-md border border-border/50 shadow-none rounded-full py-2.5 px-3 md:px-4"
+            ? "top-3 w-[calc(100%-2rem)] max-w-[1240px] bg-card/90 backdrop-blur-xl border border-border/80 shadow-sm rounded-full py-2 px-3 md:px-4 lg:bg-transparent lg:backdrop-blur-none lg:border-transparent lg:shadow-none lg:py-0 lg:px-0"
+            : "top-4 w-[calc(100%-2rem)] max-w-[1240px] bg-card/70 backdrop-blur-md border border-border/50 shadow-none rounded-full py-2.5 px-3 md:px-4 lg:bg-transparent lg:backdrop-blur-none lg:border-transparent lg:shadow-none lg:py-0 lg:px-0"
       )} role="navigation" aria-label="Main navigation">
-        <div className="w-full flex items-center justify-between gap-3 md:gap-6">
+        <div className="relative w-full flex items-center justify-between gap-3 md:gap-6">
           
           <Link to="/" className="flex items-center gap-3 group z-50 relative shrink-0" aria-label="Khaliq Repository - Home">
             <div className="w-9 h-9 md:w-10 md:h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300 shrink-0">
@@ -99,21 +101,21 @@ export default function Navbar() {
             </div>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-6 text-sm shrink-0" aria-label="Sections">
-            <button onClick={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              className={cn("font-semibold transition-colors", location.pathname === '/' ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>Repository</button>
+          <div className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-[2px] p-1 rounded-full bg-card/70 backdrop-blur-xl border border-border/60 shadow-sm text-sm" aria-label="Sections">
+            <button onClick={() => { setActiveSection('repository'); navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              className={cn("px-[18px] py-2 rounded-full transition-colors", activeSection === 'repository' && location.pathname === '/' ? "bg-foreground text-background font-semibold" : "text-muted-foreground hover:text-foreground")}>Repository</button>
             {(['topics', 'series', 'about'] as const).map(id => (
               <button key={id} onClick={() => goSection(id)}
-                className="capitalize text-muted-foreground hover:text-foreground transition-colors">{id}</button>
+                className={cn("capitalize px-[18px] py-2 rounded-full transition-colors", activeSection === id ? "bg-foreground text-background font-semibold" : "text-muted-foreground hover:text-foreground")}>{id}</button>
             ))}
           </div>
 
           <button onClick={() => setShowPalette(true)}
-            className="hidden md:flex items-center gap-2 flex-1 max-w-[300px] ml-auto px-4 py-2 rounded-full bg-secondary/60 border border-border/50 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="hidden md:flex items-center gap-2 ml-auto px-3.5 py-2.5 rounded-full bg-card/70 backdrop-blur-xl border border-border/60 shadow-sm text-sm text-muted-foreground hover:text-foreground transition-colors"
             aria-label="Search posts (Ctrl K)">
             <Search size={15} aria-hidden="true" />
-            <span className="truncate">Search notes, research…</span>
-            <kbd className="ml-auto text-[10px] font-bold border border-border rounded-md px-1.5 py-0.5 shrink-0">Ctrl K</kbd>
+            <span className="hidden xl:inline">Search</span>
+            <kbd className="text-[10px] font-bold border border-border rounded-md px-1.5 py-0.5 shrink-0">Ctrl K</kbd>
           </button>
 
           <div className="hidden md:flex items-center gap-2 shrink-0">
