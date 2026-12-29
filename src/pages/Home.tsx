@@ -99,7 +99,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen pt-24 md:pt-32 pb-16 px-5 md:px-8 max-w-6xl mx-auto">
+    <div className="min-h-screen pt-24 md:pt-32 lg:pt-16 pb-16 px-5 md:px-8 max-w-6xl mx-auto">
       
       {/* Hero Section */}
       <section className="mb-20 md:mb-28 text-center md:text-left relative">

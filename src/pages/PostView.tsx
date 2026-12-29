@@ -405,7 +405,7 @@ export default function PostView() {
     <>
       <ReadingProgress progress={progress} />
       
-      <div className="min-h-screen pt-28 px-5 md:px-7 max-w-[1240px] mx-auto pb-48 md:pb-40">
+      <div className="min-h-screen pt-28 lg:pt-14 px-5 md:px-7 max-w-[1240px] mx-auto pb-48 md:pb-40">
         <Link to="/repo" className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary mb-8 transition-colors group text-sm font-bold bg-secondary px-5 py-2.5 rounded-full no-print border border-border">
           <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" /> {t('post.back')}
         </Link>
