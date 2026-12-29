@@ -28,15 +28,23 @@ export function adaptiveCardFontSize(
   // Ratio only affects how fast long text shrinks: taller cards hold
   // more characters. Short text stays at the same max size everywhere.
   const capacity = aspect === 'story' ? 1.7 : aspect === 'portrait' ? 1.3 : aspect === 'square' ? 0.9 : 1.1;
-  const effective = (clean.length + breaks * 30) / capacity;
+  const effective = (clean.length + breaks * 48) / capacity;
   const scale =
     effective <= 70 ? 1 :
     effective <= 140 ? 0.9 :
     effective <= 230 ? 0.8 :
     effective <= 350 ? 0.72 :
-    effective <= 520 ? 0.65 :
-    effective <= 800 ? 0.55 : 0.47;
-  return Math.max(min, Math.round(max * scale * 2) / 2);
+    effective <= 520 ? 0.62 :
+    effective <= 800 ? 0.52 : 0.45;
+  // Fit by estimated rendered lines too: poems have many short lines,
+  // so character count alone underestimates their height.
+  const estLines = clean.split('\n').reduce(
+    (sum, line) => sum + Math.max(1, Math.ceil(line.length / 42)),
+    0,
+  );
+  const capLines = aspect === 'story' ? 30 : aspect === 'portrait' ? 19 : aspect === 'square' ? 9 : 16;
+  const lineScale = estLines > capLines ? capLines / estLines : 1;
+  return Math.max(min, Math.round(max * scale * lineScale * 2) / 2);
 }
 
 const DESIGN_WIDTH = 600;

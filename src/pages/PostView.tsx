@@ -861,7 +861,7 @@ export default function PostView() {
                                             <BackgroundIcon size={400} className={cn("rotate-[-10deg]", cardTheme === 'dark' ? "text-white" : "text-black")} />
                                         </div>
                                         
-                                        <div className="relative z-10 flex items-center gap-4 mb-10 shrink-0">
+                                        <div className={cn("relative z-10 flex items-center gap-4 shrink-0", customExcerpt.length > 300 ? "mb-5" : "mb-10")}>
                                             <div className={cn(
                                                 "w-12 h-12 rounded-full border flex items-center justify-center shrink-0",
                                                 cardTheme === 'dark' ? "border-[#C4B59D]/30 bg-[#C4B59D]/10 text-[#C4B59D]" : "border-[#A99370]/30 bg-[#A99370]/10 text-[#A99370]"
@@ -878,23 +878,23 @@ export default function PostView() {
                                             </div>
                                         </div>
 
-                                        <div className={cn("relative z-10 flex-grow flex flex-col mb-10 w-full min-h-0 overflow-hidden", customExcerpt.length > 420 ? "justify-start" : "justify-center")}>
+                                        <div className={cn("relative z-10 flex-grow flex flex-col w-full min-h-0 overflow-hidden", customExcerpt.length > 300 ? "justify-start mb-5" : "justify-center mb-10")}>
                                             <h2 className={cn(
-                                                "font-bold tracking-tight mb-8 leading-[1.2]", 
+                                                "font-bold tracking-tight leading-[1.2]", customExcerpt.length > 300 ? "mb-4" : "mb-8", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
-                                            )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word', fontSize: `${adaptiveCardFontSize(post.title, 32, 21, aspectRatio)}px` }}>
+                                            )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word', fontSize: `${adaptiveCardFontSize(post.title, customExcerpt.length > 300 ? 25 : 32, 18, aspectRatio)}px` }}>
                                                 {post.title}
                                             </h2>
                                             
                                             <div className="relative mt-2">
                                                 <Quote size={32} className={cn(
-                                                    "mb-4 opacity-40",
+                                                    customExcerpt.length > 300 ? "mb-2 opacity-40" : "mb-4 opacity-40",
                                                     cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]"
                                                 )} />
                                                 <p className={cn(
                                                     "leading-[1.6] whitespace-pre-wrap font-medium", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
-                                                )} style={{ fontFamily: 'sans-serif', fontSize: `${adaptiveCardFontSize(customExcerpt, 20, 11, aspectRatio)}px` }}>
+                                                )} style={{ fontFamily: 'sans-serif', fontSize: `${adaptiveCardFontSize(customExcerpt, 20, 6, aspectRatio)}px` }}>
                                                     {customExcerpt}
                                                 </p>
                                             </div>
