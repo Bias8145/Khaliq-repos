@@ -28,21 +28,21 @@ export function adaptiveCardFontSize(
   // Ratio only affects how fast long text shrinks: taller cards hold
   // more characters. Short text stays at the same max size everywhere.
   const capacity = aspect === 'story' ? 1.7 : aspect === 'portrait' ? 1.3 : aspect === 'square' ? 0.9 : 1.1;
-  const effective = (clean.length + breaks * 48) / capacity;
+  const effective = (clean.length + breaks * 36) / capacity;
   const scale =
     effective <= 70 ? 1 :
     effective <= 140 ? 0.9 :
     effective <= 230 ? 0.8 :
     effective <= 350 ? 0.72 :
-    effective <= 520 ? 0.62 :
-    effective <= 800 ? 0.52 : 0.45;
+    effective <= 520 ? 0.72 :
+    effective <= 800 ? 0.65 : 0.6;
   // Fit by estimated rendered lines too: poems have many short lines,
   // so character count alone underestimates their height.
   const estLines = clean.split('\n').reduce(
-    (sum, line) => sum + Math.max(1, Math.ceil(line.length / 42)),
+    (sum, line) => sum + Math.max(1, Math.ceil(line.length / 52)),
     0,
   );
-  const capLines = aspect === 'story' ? 30 : aspect === 'portrait' ? 19 : aspect === 'square' ? 9 : 16;
+  const capLines = aspect === 'story' ? 34 : aspect === 'portrait' ? 23 : aspect === 'square' ? 17 : 20;
   const lineScale = estLines > capLines ? capLines / estLines : 1;
   return Math.max(min, Math.round(max * scale * lineScale * 2) / 2);
 }
@@ -117,6 +117,30 @@ export async function captureShareCard(
     // Wait for fonts and two frames so layout is final before capture.
     if (document.fonts?.ready) await document.fonts.ready;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    // True auto-fit: shrink quote (then title) until the middle box
+    // really fits between the preserved header and footer.
+    const fitBox = clone.querySelector<HTMLElement>('[data-share-fit-box]');
+    const fitText = clone.querySelector<HTMLElement>('[data-share-fit]');
+    const fitTitle = clone.querySelector<HTMLElement>('[data-share-fit-title]');
+    if (fitBox && !height) {
+      fitBox.style.overflow = 'visible';
+      fitBox.style.flex = 'none';
+    }
+    if (fitBox && fitText && height) {
+      let size = parseFloat(getComputedStyle(fitText).fontSize) || 16;
+      while (fitBox.scrollHeight > fitBox.clientHeight + 1 && size > 6) {
+        size -= 0.5;
+        fitText.style.fontSize = `${size}px`;
+      }
+      if (fitTitle) {
+        let tSize = parseFloat(getComputedStyle(fitTitle).fontSize) || 28;
+        while (fitBox.scrollHeight > fitBox.clientHeight + 1 && tSize > 16) {
+          tSize -= 1;
+          fitTitle.style.fontSize = `${tSize}px`;
+        }
+      }
+    }
 
     const captureHeight = height ?? clone.getBoundingClientRect().height;
 
