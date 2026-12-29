@@ -9,7 +9,7 @@ import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { useToast } from '../components/ui/Toast';
 import { cn } from '../lib/utils';
 import { useLanguage } from '../lib/language';
-import { captureShareCard, saveCardImages } from '../lib/shareCard';
+import { captureShareCard, saveCardImages, adaptiveCardFontSize } from '../lib/shareCard';
 import { 
   useBookmarks, 
   useContentStats, 
@@ -880,9 +880,9 @@ export default function PostView() {
 
                                         <div className="relative z-10 flex-grow flex flex-col justify-center mb-10 w-full">
                                             <h2 className={cn(
-                                                "text-[34px] font-bold tracking-tight mb-8 leading-[1.2]", 
+                                                "font-bold tracking-tight mb-8 leading-[1.2]", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
-                                            )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word' }}>
+                                            )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word', fontSize: `${adaptiveCardFontSize(post.title, 32, 21)}px` }}>
                                                 {post.title}
                                             </h2>
                                             
@@ -892,9 +892,9 @@ export default function PostView() {
                                                     cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]"
                                                 )} />
                                                 <p className={cn(
-                                                    "text-[22px] leading-[1.6] whitespace-pre-wrap font-medium", 
+                                                    "leading-[1.6] whitespace-pre-wrap font-medium", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
-                                                )} style={{ fontFamily: 'sans-serif' }}>
+                                                )} style={{ fontFamily: 'sans-serif', fontSize: `${adaptiveCardFontSize(customExcerpt, 20, 13)}px` }}>
                                                     {customExcerpt}
                                                 </p>
                                             </div>
@@ -960,9 +960,9 @@ export default function PostView() {
                                                 {post.category || 'General'}
                                             </span>
                                             <h2 className={cn(
-                                                "text-[40px] font-bold tracking-tight leading-[1.2]", 
+                                                "font-bold tracking-tight leading-[1.2]", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
-                                            )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word' }}>
+                                            )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word', fontSize: `${adaptiveCardFontSize(post.title, 38, 24)}px` }}>
                                                 {post.title}
                                             </h2>
                                         </div>
@@ -1004,9 +1004,9 @@ export default function PostView() {
                                             
                                             <div className="relative z-10 flex-grow flex flex-col justify-center w-full mb-12">
                                                 <p className={cn(
-                                                    "text-[19px] leading-relaxed whitespace-pre-wrap", 
+                                                    "leading-relaxed whitespace-pre-wrap", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
-                                                )} style={{ fontFamily: 'sans-serif' }}>
+                                                )} style={{ fontFamily: 'sans-serif', fontSize: `${adaptiveCardFontSize(slideText || '', 18, 12.5)}px` }}>
                                                     {slideText || "..."}
                                                 </p>
                                             </div>

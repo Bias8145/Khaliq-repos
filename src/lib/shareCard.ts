@@ -12,6 +12,24 @@ export type ShareCardAspect = 'auto' | 'portrait' | 'square' | 'story';
  * with md: font sizes) and was parked at top/left -9999px, so
  * html2canvas produced shifted/cropped, inconsistent images.
  */
+/**
+ * Adaptive card text size: short quotes stay prominent, long selected
+ * text scales down so it never dominates or overflows the card.
+ * Line breaks count extra because each one consumes a full line.
+ */
+export function adaptiveCardFontSize(text: string, max: number, min: number): number {
+  const clean = (text || '').trim();
+  const breaks = (clean.match(/\n/g) || []).length;
+  const effective = clean.length + breaks * 30;
+  const scale =
+    effective <= 70 ? 1 :
+    effective <= 140 ? 0.9 :
+    effective <= 230 ? 0.8 :
+    effective <= 350 ? 0.72 :
+    effective <= 520 ? 0.65 : 0.58;
+  return Math.max(min, Math.round(max * scale * 2) / 2);
+}
+
 const DESIGN_WIDTH = 600;
 const EXPORT_WIDTH = 1080;
 
