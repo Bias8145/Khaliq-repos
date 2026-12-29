@@ -9,7 +9,7 @@ import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { useToast } from '../components/ui/Toast';
 import { cn } from '../lib/utils';
 import { useLanguage } from '../lib/language';
-import html2canvas from 'html2canvas';
+import { captureShareCard, saveCardImages } from '../lib/shareCard';
 import { 
   useBookmarks, 
   useContentStats, 
@@ -224,39 +224,8 @@ export default function PostView() {
     }
   };
 
-  const generateImageBlob = async (element: HTMLElement): Promise<Blob | null> => {
-    const clone = element.cloneNode(true) as HTMLElement;
-    
-    clone.style.position = 'fixed';
-    clone.style.top = '-9999px';
-    clone.style.left = '-9999px';
-    clone.style.zIndex = '-1';
-    clone.style.transform = 'none';
-    
-    const rect = element.getBoundingClientRect();
-    clone.style.width = `${rect.width}px`;
-    clone.style.height = `${rect.height}px`;
-    
-    document.body.appendChild(clone);
-
-    try {
-        const canvas = await html2canvas(clone, {
-            scale: 3,
-            backgroundColor: null,
-            useCORS: true,
-            logging: false,
-            width: rect.width,
-            height: rect.height,
-        });
-
-        return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
-    } catch (err) {
-        console.error("Capture failed:", err);
-        return null;
-    } finally {
-        document.body.removeChild(clone);
-    }
-  };
+  const generateImageBlob = async (element: HTMLElement): Promise<Blob | null> =>
+    captureShareCard(element, aspectRatio);
 
   const handleDownloadSingle = async () => {
     if (!singleCardRef.current) return;
@@ -265,11 +234,7 @@ export default function PostView() {
         const blob = await generateImageBlob(singleCardRef.current);
         if (!blob) throw new Error("Failed to generate blob");
 
-        const image = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = image;
-        link.download = `khaliq-repo-${post?.title.slice(0, 20).replace(/\s+/g, '-')}.png`;
-        link.click();
+        await saveCardImages([{ blob, filename: `khaliq-repo-${post?.title.slice(0, 20).replace(/\s+/g, '-')}.png` }]);
         toast("Image saved successfully", "success");
     } catch (error) {
         console.error("Image generation failed", error);
@@ -283,22 +248,16 @@ export default function PostView() {
       setGeneratingImage(true);
       try {
           const validRefs = carouselRefs.current.filter(ref => ref !== null);
+          const files: { blob: Blob; filename: string }[] = [];
           for (let i = 0; i < validRefs.length; i++) {
               const el = validRefs[i];
               if (!el) continue;
-              
               const blob = await generateImageBlob(el);
-              if (!blob) continue;
-
-              const image = URL.createObjectURL(blob);
-              const link = document.createElement('a');
-              link.href = image;
-              link.download = `khaliq-repo-slide-${i + 1}.png`;
-              link.click();
-              
-              await new Promise(r => setTimeout(r, 600));
+              if (blob) files.push({ blob, filename: `khaliq-repo-slide-${i + 1}.png` });
           }
-          toast("All slides downloaded successfully", "success");
+          if (files.length === 0) throw new Error("Failed to generate slides");
+          await saveCardImages(files);
+          toast("All slides saved successfully", "success");
       } catch (error) {
           console.error("Carousel generation failed", error);
           toast("Failed to generate carousel", "error");
@@ -538,7 +497,7 @@ export default function PostView() {
 
         <AnimatePresence>
             {!isSelectingText && (
-                <div className="fixed bottom-6 md:bottom-10 inset-x-0 z-[80] flex justify-center pointer-events-none px-4 no-print">
+                <div className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] md:bottom-10 inset-x-0 z-[80] flex justify-center pointer-events-none px-4 no-print">
                     <motion.div 
                         initial={{ y: 100, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
@@ -620,7 +579,7 @@ export default function PostView() {
                         onClick={() => setShowShareMenu(false)} 
                     />
                     
-                    <div className="fixed bottom-24 md:bottom-28 inset-x-0 z-[90] flex justify-center pointer-events-none px-4">
+                    <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-28 inset-x-0 z-[90] flex justify-center pointer-events-none px-4">
                         <motion.div 
                             initial={{ opacity: 0, y: 20, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -687,7 +646,7 @@ export default function PostView() {
 
         <AnimatePresence>
             {isSelectingText && (
-                <div className="fixed bottom-8 md:bottom-10 inset-x-0 z-[100] flex justify-center pointer-events-none px-4">
+                <div className="fixed bottom-[calc(2rem+env(safe-area-inset-bottom))] md:bottom-10 inset-x-0 z-[100] flex justify-center pointer-events-none px-4">
                     <motion.div
                         initial={{ y: 100, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
@@ -724,7 +683,7 @@ export default function PostView() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-[110] bg-background/95 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+                    className="ios-modal fixed inset-0 z-[110] bg-background/95 backdrop-blur-sm flex items-start md:items-center justify-center overflow-y-auto"
                 >
                     <div className="relative w-full max-w-4xl flex flex-col items-center my-auto py-8">
                         
@@ -883,10 +842,10 @@ export default function PostView() {
                                 <div ref={singleCardRef} style={{ backgroundColor: 'transparent' }}>
                                     <div 
                                         className={cn(
-                                            "relative w-[380px] md:w-[600px] flex flex-col justify-between overflow-hidden transition-colors duration-300",
+                                            "relative w-[min(380px,calc(100vw-3rem))] md:w-[600px] flex flex-col justify-between overflow-hidden transition-colors duration-300",
                                             aspectRatio === 'square' ? "aspect-square" : 
                                             aspectRatio === 'portrait' ? "aspect-[4/5]" : 
-                                            aspectRatio === 'story' ? "aspect-[9:16]" : 
+                                            aspectRatio === 'story' ? "aspect-[9/16]" : 
                                             "min-h-[500px] h-auto",
                                             cardTheme === 'dark' ? "bg-[#141414] text-[#E5E5E5]" : "bg-[#FAFAFA] text-[#1A1A1A]"
                                         )}
@@ -921,7 +880,7 @@ export default function PostView() {
 
                                         <div className="relative z-10 flex-grow flex flex-col justify-center mb-10 w-full">
                                             <h2 className={cn(
-                                                "text-3xl md:text-4xl font-bold tracking-tight mb-8 leading-[1.2]", 
+                                                "text-[34px] font-bold tracking-tight mb-8 leading-[1.2]", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
                                             )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word' }}>
                                                 {post.title}
@@ -933,7 +892,7 @@ export default function PostView() {
                                                     cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]"
                                                 )} />
                                                 <p className={cn(
-                                                    "text-xl md:text-2xl leading-[1.6] whitespace-pre-wrap font-medium", 
+                                                    "text-[22px] leading-[1.6] whitespace-pre-wrap font-medium", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
                                                 )} style={{ fontFamily: 'sans-serif' }}>
                                                     {customExcerpt}
@@ -974,10 +933,10 @@ export default function PostView() {
                                 <div ref={(el) => { if (el) carouselRefs.current[0] = el; }} className="shrink-0 snap-center" style={{ backgroundColor: 'transparent' }}>
                                     <div 
                                         className={cn(
-                                            "w-[340px] md:w-[400px] relative flex flex-col justify-between overflow-hidden",
+                                            "w-[min(340px,calc(100vw-3rem))] md:w-[400px] relative flex flex-col justify-between overflow-hidden",
                                             aspectRatio === 'square' ? "aspect-square" : 
                                             aspectRatio === 'portrait' ? "aspect-[4/5]" : 
-                                            aspectRatio === 'story' ? "aspect-[9:16]" : 
+                                            aspectRatio === 'story' ? "aspect-[9/16]" : 
                                             "min-h-[500px] h-auto",
                                             cardTheme === 'dark' ? "bg-[#141414] text-[#E5E5E5]" : "bg-[#FAFAFA] text-[#1A1A1A]"
                                         )}
@@ -1001,7 +960,7 @@ export default function PostView() {
                                                 {post.category || 'General'}
                                             </span>
                                             <h2 className={cn(
-                                                "text-4xl md:text-5xl font-bold tracking-tight leading-[1.2]", 
+                                                "text-[40px] font-bold tracking-tight leading-[1.2]", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
                                             )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word' }}>
                                                 {post.title}
@@ -1027,10 +986,10 @@ export default function PostView() {
                                     <div key={index} ref={(el) => { if(el) carouselRefs.current[index + 1] = el; }} className="shrink-0 snap-center" style={{ backgroundColor: 'transparent' }}>
                                         <div 
                                             className={cn(
-                                                "w-[340px] md:w-[400px] relative flex flex-col overflow-hidden",
+                                                "w-[min(340px,calc(100vw-3rem))] md:w-[400px] relative flex flex-col overflow-hidden",
                                                 aspectRatio === 'square' ? "aspect-square" : 
-                                                aspectRatio === 'portrait' ? "aspect-[4:5]" : 
-                                                aspectRatio === 'story' ? "aspect-[9:16]" : 
+                                                aspectRatio === 'portrait' ? "aspect-[4/5]" : 
+                                                aspectRatio === 'story' ? "aspect-[9/16]" : 
                                                 "min-h-[500px] h-auto",
                                                 cardTheme === 'dark' ? "bg-[#141414] text-[#E5E5E5]" : "bg-[#FAFAFA] text-[#1A1A1A]"
                                             )}
@@ -1045,9 +1004,9 @@ export default function PostView() {
                                             
                                             <div className="relative z-10 flex-grow flex flex-col justify-center w-full mb-12">
                                                 <p className={cn(
-                                                    "text-lg md:text-xl leading-relaxed whitespace-pre-wrap", 
+                                                    "text-[19px] leading-relaxed whitespace-pre-wrap", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
-                                                )} style={{ fontFamily: 'serif' }}>
+                                                )} style={{ fontFamily: 'sans-serif' }}>
                                                     {slideText || "..."}
                                                 </p>
                                             </div>
@@ -1063,10 +1022,10 @@ export default function PostView() {
                                 <div ref={(el) => { if(el) carouselRefs.current[slides.length + 1] = el; }} className="shrink-0 snap-center" style={{ backgroundColor: 'transparent' }}>
                                     <div 
                                         className={cn(
-                                            "w-[340px] md:w-[400px] relative flex flex-col justify-center items-center text-center overflow-hidden",
+                                            "w-[min(340px,calc(100vw-3rem))] md:w-[400px] relative flex flex-col justify-center items-center text-center overflow-hidden",
                                             aspectRatio === 'square' ? "aspect-square" : 
-                                            aspectRatio === 'portrait' ? "aspect-[4:5]" : 
-                                            aspectRatio === 'story' ? "aspect-[9:16]" : 
+                                            aspectRatio === 'portrait' ? "aspect-[4/5]" : 
+                                            aspectRatio === 'story' ? "aspect-[9/16]" : 
                                             "min-h-[500px] h-auto",
                                             cardTheme === 'dark' ? "bg-[#141414] text-[#E5E5E5]" : "bg-[#FAFAFA] text-[#1A1A1A]"
                                         )}

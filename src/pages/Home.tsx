@@ -4,7 +4,7 @@ import { ArrowRight, BookOpen, Layers, Terminal, User, GraduationCap, Github, Cp
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../lib/language';
 import { cn } from '../lib/utils';
-import html2canvas from 'html2canvas';
+import { captureShareCard } from '../lib/shareCard';
 import { useToast } from '../components/ui/Toast';
 import { supabase, type Post } from '../lib/supabase';
 
@@ -40,41 +40,8 @@ export default function Home() {
     fetchTrending();
   }, []);
 
-  const generateImageBlob = async (): Promise<Blob | null> => {
-    if (!cardRef.current) return null;
-    
-    const clone = cardRef.current.cloneNode(true) as HTMLElement;
-    
-    clone.style.position = 'fixed';
-    clone.style.top = '-9999px';
-    clone.style.left = '-9999px';
-    clone.style.zIndex = '-1';
-    clone.style.transform = 'none';
-    
-    const rect = cardRef.current.getBoundingClientRect();
-    clone.style.width = `${rect.width}px`;
-    clone.style.height = `${rect.height}px`;
-    
-    document.body.appendChild(clone);
-
-    try {
-        const canvas = await html2canvas(clone, {
-            scale: 3, // High resolution
-            backgroundColor: null, // Transparent to keep rounded corners
-            useCORS: true,
-            logging: false,
-            width: rect.width,
-            height: rect.height,
-        });
-
-        return new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
-    } catch (err) {
-        console.error("Capture failed:", err);
-        return null;
-    } finally {
-        document.body.removeChild(clone);
-    }
-  };
+  const generateImageBlob = async (): Promise<Blob | null> =>
+    cardRef.current ? captureShareCard(cardRef.current, aspectRatio) : null;
 
   const handleDownloadCard = async () => {
     setGenerating(true);

@@ -36,7 +36,7 @@ export function ReadingProgressIndicator({ progress }: { progress: number }) {
 
   return (
     <div 
-      className="fixed bottom-28 right-6 z-40 pointer-events-none"
+      className="fixed bottom-[calc(7rem+env(safe-area-inset-bottom))] right-6 z-40 pointer-events-none"
       role="status"
       aria-label={`${Math.round(progress)}% read`}
     >
