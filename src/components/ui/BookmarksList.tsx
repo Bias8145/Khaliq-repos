@@ -5,7 +5,6 @@ import { Bookmark, X, Clock, Trash2, FileText } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '../../lib/utils';
 import type { Bookmark as BookmarkType } from '../../hooks/useBookmarks';
-import { postPath } from '../../lib/slug';
 
 interface BookmarksListProps {
   bookmarks: BookmarkType[];
@@ -89,7 +88,7 @@ export function BookmarksList({
                         className="group"
                       >
                         <Link
-                          to={postPath(bookmark)}
+                          to={`/post/${bookmark.id}`}
                           onClick={onClose}
                           className="block p-4 rounded-2xl bg-secondary/50 hover:bg-secondary border border-border/50 hover:border-primary/30 transition-all"
                         >

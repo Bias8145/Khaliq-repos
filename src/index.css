@@ -226,8 +226,3 @@ body { -webkit-tap-highlight-color: transparent; }
 @supports (-webkit-touch-callout: none) {
   input, textarea, select { font-size: 16px; }
 }
-
-/* Desktop vertical rail offset */
-@media (min-width: 1024px) {
-  body { padding-left: var(--rail-w, 232px); transition: padding-left 300ms ease-out; }
-}

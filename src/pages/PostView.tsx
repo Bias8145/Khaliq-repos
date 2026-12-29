@@ -10,8 +10,6 @@ import { useToast } from '../components/ui/Toast';
 import { cn } from '../lib/utils';
 import { useLanguage } from '../lib/language';
 import { captureShareCard, saveCardImages } from '../lib/shareCard';
-import { slugify, postPath, isUuid } from '../lib/slug';
-import { saveLastRead } from '../lib/reading';
 import { 
   useBookmarks, 
   useContentStats, 
@@ -37,7 +35,6 @@ export default function PostView() {
   const { id } = useParams();
   const [post, setPost] = useState<Post | null>(null);
   const [relatedPosts, setRelatedPosts] = useState<Post[]>([]);
-  const [backlinks, setBacklinks] = useState<Post[]>([]);
   const [canEdit, setCanEdit] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showVisualShare, setShowVisualShare] = useState(false);
@@ -68,16 +65,7 @@ export default function PostView() {
   useEffect(() => {
     const fetchPost = async () => {
       if (!id) return;
-
-      let resolvedId = id;
-      if (!isUuid(id)) {
-        const { data: candidates } = await supabase
-          .from('posts').select('id, title').eq('is_public', true);
-        const match = (candidates || []).find(c => slugify(c.title) === id);
-        if (!match) { setPost(null); return; }
-        resolvedId = match.id;
-      }
-
+      
       let clientId = localStorage.getItem('khaliq_client_id');
       if (!clientId) {
         clientId = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -87,59 +75,44 @@ export default function PostView() {
       const { data: likeData } = await supabase
         .from('post_likes_log')
         .select('id')
-        .eq('post_id', resolvedId)
+        .eq('post_id', id)
         .eq('client_id', clientId)
         .single();
-
+      
       if (likeData) setLiked(true);
 
-      const viewedKey = `viewed_post_${resolvedId}`;
+      const viewedKey = `viewed_post_${id}`;
       if (!sessionStorage.getItem(viewedKey)) {
-        await supabase.rpc('increment_view_count', { post_id: resolvedId });
+        await supabase.rpc('increment_view_count', { post_id: id });
         sessionStorage.setItem(viewedKey, 'true');
       }
 
-      const { data } = await supabase.from('posts').select('*').eq('id', resolvedId).single();
-
+      const { data } = await supabase.from('posts').select('*').eq('id', id).single();
+      
       if (data) {
         setPost(data);
         setCustomExcerpt(data.excerpt || data.content.substring(0, 120).replace(/[#*`]/g, '') + "...");
-
+        
         document.title = `${data.title} | Bias Fajar Khaliq`;
-
+        
         const metaDesc = document.querySelector('meta[name="description"]');
         if (metaDesc) metaDesc.setAttribute("content", data.excerpt || "A digital archive of notes, research, and discussions.");
-
+        
         const ogTitle = document.querySelector('meta[property="og:title"]');
         if (ogTitle) ogTitle.setAttribute("content", data.title);
-
+        
         const ogDesc = document.querySelector('meta[property="og:description"]');
         if (ogDesc) ogDesc.setAttribute("content", data.excerpt || "A digital archive of notes, research, and discussions.");
-
-        const ogUrl = document.querySelector('meta[property="og:url"]');
-        if (ogUrl) ogUrl.setAttribute("content", `${window.location.origin}${postPath(data)}`);
 
         if (data.category) {
             const { data: related } = await supabase
                 .from('posts')
                 .select('id, title, category, created_at')
                 .eq('category', data.category)
-                .neq('id', resolvedId)
+                .neq('id', id)
                 .eq('is_public', true)
                 .limit(3);
-            if (related) setRelatedPosts(related as Post[]);
-        }
-
-        const mention = data.title.replace(/[%_,()]/g, ' ').trim();
-        if (mention.length >= 4) {
-            const { data: mentions } = await supabase
-                .from('posts')
-                .select('id, title, category, created_at')
-                .ilike('content', `%${mention}%`)
-                .neq('id', resolvedId)
-                .eq('is_public', true)
-                .limit(5);
-            if (mentions) setBacklinks(mentions as Post[]);
+            if (related) setRelatedPosts(related);
         }
       }
 
@@ -170,17 +143,9 @@ export default function PostView() {
       }
   }, [post, slides.length]);
 
-  const lastSavedProgress = useRef(-1);
-  useEffect(() => {
-    if (post && Math.abs(progress - lastSavedProgress.current) >= 1) {
-      lastSavedProgress.current = progress;
-      saveLastRead({ id: post.id, title: post.title, slug: slugify(post.title), progress: Math.round(progress) });
-    }
-  }, [post, progress]);
-
   const getShareUrl = () => {
-    if (!post) return window.location.href;
-    return `${window.location.origin}${postPath(post)}`;
+    if (!id) return window.location.href;
+    return `${window.location.origin}/post/${id}`;
   };
 
   const handleDeviceShare = async () => {
@@ -238,7 +203,7 @@ export default function PostView() {
     }
 
     try { 
-        await supabase.rpc('toggle_like', { p_id: post?.id || id, c_id: clientId }); 
+        await supabase.rpc('toggle_like', { p_id: id, c_id: clientId }); 
     } catch (error) { 
         console.error(error); 
         setLiked(!newLikedState);
@@ -250,7 +215,7 @@ export default function PostView() {
     if (!post || !id) return;
     const newStatus = !post.is_public;
     try {
-        const { error } = await supabase.from('posts').update({ is_public: newStatus }).eq('id', post.id);
+        const { error } = await supabase.from('posts').update({ is_public: newStatus }).eq('id', id);
         if (error) throw error;
         setPost({ ...post, is_public: newStatus });
         toast(`Postingan sekarang ${newStatus ? 'Publik' : 'Pribadi'}`, "success");
@@ -405,14 +370,14 @@ export default function PostView() {
     <>
       <ReadingProgress progress={progress} />
       
-      <div className="min-h-screen pt-28 lg:pt-14 px-5 md:px-7 max-w-[1240px] mx-auto pb-48 md:pb-40">
+      <div className="min-h-screen pt-28 px-5 md:px-8 max-w-6xl mx-auto pb-48 md:pb-40">
         <Link to="/repo" className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary mb-8 transition-colors group text-sm font-bold bg-secondary px-5 py-2.5 rounded-full no-print border border-border">
           <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" /> {t('post.back')}
         </Link>
 
-        <div className={cn("grid grid-cols-1 gap-10 transition-all duration-500", isFocusMode ? "max-w-[680px] mx-auto" : "lg:grid-cols-[minmax(0,680px)_minmax(0,1fr)] lg:justify-center")}>
+        <div className={cn("grid grid-cols-1 gap-10 transition-all duration-500", isFocusMode ? "max-w-4xl mx-auto" : "lg:grid-cols-12")}>
             
-            <article className={cn("transition-all duration-500 animate-in fade-in slide-in-from-bottom-4", "min-w-0 max-w-[680px] w-full mx-auto lg:mx-0")}>
+            <article className={cn("transition-all duration-500 animate-in fade-in slide-in-from-bottom-4", isFocusMode ? "col-span-1" : "lg:col-span-8")}>
                 <header className="mb-12 relative">
                     
                     <div className="flex flex-wrap items-center gap-2 mb-6 no-print">
@@ -431,13 +396,13 @@ export default function PostView() {
                         )}
                     </div>
 
-                    <h1 className="text-[32px] md:text-[40px] font-bold text-foreground leading-[1.12] mb-6 relative tracking-tight">
+                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-foreground leading-[1.15] mb-6 relative tracking-tight">
                         <span className="relative z-10">{post.title}</span>
                     </h1>
                     
                     {post.is_pinned && post.summary && (
                         <div className="mb-8 pl-5 border-l-4 border-primary/40">
-                            <p className="text-[17px] text-muted-foreground leading-[1.7]">
+                            <p className="text-lg md:text-xl text-muted-foreground italic font-serif leading-relaxed">
                                 "{post.summary}"
                             </p>
                         </div>
@@ -456,9 +421,12 @@ export default function PostView() {
                         </span>
                     </div>
 
+                    <div className="mt-6 no-print">
+                      <ContentStats stats={contentStats} compact />
+                    </div>
                 </header>
 
-                <div className="min-h-[300px] mb-16 text-[17px] leading-[1.8]">
+                <div className="min-h-[300px] mb-16">
                     <MarkdownRenderer content={post.content} />
                 </div>
 
@@ -473,7 +441,7 @@ export default function PostView() {
                 </div>
             </article>
 
-            <aside className={cn("space-y-8 no-print transition-all duration-500", isFocusMode ? "hidden opacity-0" : "min-w-0 max-w-[340px] w-full opacity-100")}>
+            <aside className={cn("space-y-8 no-print transition-all duration-500", isFocusMode ? "hidden opacity-0" : "lg:col-span-4 opacity-100")}>
                 <div className="sticky top-28 space-y-8">
                     
                     {canEdit && (
@@ -510,26 +478,12 @@ export default function PostView() {
 
                     <EnhancedTableOfContents content={post.content} />
 
-                    {backlinks.length > 0 && (
-                        <div className="bg-card border border-border rounded-[1.5rem] p-6 shadow-sm">
-                            <h3 className="text-[11px] font-bold text-muted-foreground uppercase tracking-[0.16em] mb-3">Mentioned in</h3>
-                            <div>
-                                {backlinks.map(linked => (
-                                    <Link key={linked.id} to={postPath(linked)} className="block py-2.5 border-b border-border last:border-0 group">
-                                        <h4 className="font-semibold text-foreground text-[15px] leading-snug group-hover:text-primary transition-colors line-clamp-2">{linked.title}</h4>
-                                        <p className="text-xs text-muted-foreground mt-1">{linked.category || 'Umum'} · {format(new Date(linked.created_at), 'MMM d, yyyy')}</p>
-                                    </Link>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
                     {relatedPosts.length > 0 && (
                         <div className="bg-card border border-border rounded-[2rem] p-6 shadow-sm">
                             <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4">{t('post.related')}</h3>
                             <div className="space-y-3">
                                 {relatedPosts.map(related => (
-                                    <Link key={related.id} to={postPath(related)} className="block p-4 rounded-[1.5rem] bg-secondary hover:bg-border/50 border border-transparent transition-all group">
+                                    <Link key={related.id} to={`/post/${related.id}`} className="block p-4 rounded-[1.5rem] bg-secondary hover:bg-border/50 border border-transparent transition-all group">
                                         <h4 className="font-bold text-foreground text-sm group-hover:text-primary transition-colors line-clamp-2">{related.title}</h4>
                                         <p className="text-xs text-muted-foreground mt-2">{format(new Date(related.created_at), 'MMM d')}</p>
                                     </Link>

@@ -20,9 +20,9 @@ export const MarkdownRenderer = ({ content }: { content: string }) => {
     // Kode Inline (Pill shaped solid)
     .replace(/`([^`]+)`/g, '<code class="bg-secondary text-primary px-3 py-1 rounded-full text-sm font-mono font-bold">$1</code>')
     // Headings
-    .replace(/^# (.*$)/gim, '<h1 class="text-[28px] font-bold text-foreground mt-12 mb-5 tracking-tight">$1</h1>')
-    .replace(/^## (.*$)/gim, '<h2 class="text-[24px] font-bold text-foreground mt-10 mb-4 tracking-tight">$1</h2>')
-    .replace(/^### (.*$)/gim, '<h3 class="text-[20px] font-semibold text-foreground mt-8 mb-3 tracking-tight">$1</h3>')
+    .replace(/^# (.*$)/gim, '<h1 class="text-4xl md:text-5xl font-bold text-foreground mt-16 mb-8 tracking-tight">$1</h1>')
+    .replace(/^## (.*$)/gim, '<h2 class="text-3xl md:text-4xl font-bold text-foreground mt-14 mb-6 tracking-tight">$1</h2>')
+    .replace(/^### (.*$)/gim, '<h3 class="text-2xl md:text-3xl font-semibold text-foreground mt-10 mb-5 tracking-tight">$1</h3>')
     // Formatting Teks
     .replace(/\*\*(.*?)\*\*/gim, '<strong class="font-bold text-foreground">$1</strong>')
     .replace(/\*(.*?)\*/gim, '<em class="italic text-muted-foreground">$1</em>')
@@ -30,7 +30,7 @@ export const MarkdownRenderer = ({ content }: { content: string }) => {
     // Lists (Daftar)
     .replace(/^- (.*$)/gim, '<li class="ml-6 list-disc marker:text-primary pl-2 mb-3 text-justify">$1</li>')
     // Blockquotes (Flat solid pastel)
-    .replace(/^> (.*$)/gim, '<blockquote class="border-l-4 border-primary pl-6 pr-4 italic text-muted-foreground my-10 py-6 bg-secondary rounded-r-[2rem] text-[17px] leading-[1.75]">$1</blockquote>')
+    .replace(/^> (.*$)/gim, '<blockquote class="border-l-4 border-primary pl-6 pr-4 italic text-muted-foreground my-10 py-6 bg-secondary rounded-r-[2rem] text-lg leading-relaxed">$1</blockquote>')
     // Baris Baru (Newlines)
     .replace(/\n/gim, '<br />');
 
@@ -79,7 +79,7 @@ export const MarkdownRenderer = ({ content }: { content: string }) => {
   return (
       <div 
         dangerouslySetInnerHTML={{ __html: processed }} 
-        className="leading-[1.8] text-foreground/90 text-[17px] max-w-none font-sans" 
+        className="prose-invert leading-relaxed text-foreground/90 text-lg md:text-xl max-w-none font-sans text-justify" 
       />
   );
 };
