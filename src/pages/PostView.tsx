@@ -868,11 +868,11 @@ export default function PostView() {
                                             )}>
                                                 <Feather size={20} />
                                             </div>
-                                            <div className="flex flex-col">
-                                                <span className={cn("text-sm font-bold tracking-widest uppercase", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                            <div data-share-align className="flex flex-col justify-center gap-[3px]">
+                                                <span className={cn("text-sm font-bold tracking-widest uppercase leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                                     Khaliq Repository
                                                 </span>
-                                                <span className={cn("text-[10px] tracking-wider uppercase opacity-60", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                                <span className={cn("text-[10px] tracking-wider uppercase opacity-60 leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                                     Digital Garden & Archive
                                                 </span>
                                             </div>
@@ -901,7 +901,7 @@ export default function PostView() {
                                         </div>
 
                                         <div className={cn(
-                                            "relative z-10 pt-6 border-t flex items-end justify-between w-full", 
+                                            "relative z-10 pt-6 border-t flex items-center justify-between w-full", 
                                             cardTheme === 'dark' ? "border-[#2E2E2E]" : "border-[#E0E0E0]"
                                         )}>
                                             <div className="flex items-center gap-3">
@@ -911,16 +911,16 @@ export default function PostView() {
                                                  )}>
                                                     <Globe size={16} />
                                                  </div>
-                                                 <span className={cn("text-sm font-bold tracking-wide", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                                 <span data-share-align className={cn("text-sm font-bold tracking-wide leading-none flex items-center h-10", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                                     khaliq-repos.pages.dev
                                                  </span>
                                             </div>
 
                                             <div className="text-right">
-                                                <p className={cn("text-xs uppercase tracking-wider opacity-60 mb-1", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                                <p className={cn("text-xs uppercase tracking-wider opacity-60 mb-[5px] leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                                     {format(new Date(post.created_at), 'MMMM d, yyyy')}
                                                 </p>
-                                                <p className={cn("text-sm font-bold", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} style={{ fontFamily: 'sans-serif' }}>
+                                                <p className={cn("text-sm font-bold leading-none", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} style={{ fontFamily: 'sans-serif' }}>
                                                     {post.category || 'Bahasan'} - {readingTime} min read
                                                 </p>
                                             </div>
@@ -974,9 +974,9 @@ export default function PostView() {
                                             )}>
                                                 B
                                             </div>
-                                            <div>
-                                                <p className={cn("text-sm font-bold", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>Bias Fajar Khaliq</p>
-                                                <p className={cn("text-xs opacity-60 mt-0.5", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>{format(new Date(post.created_at), 'MMM d, yyyy')}</p>
+                                            <div data-share-align>
+                                                <p className={cn("text-sm font-bold leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>Bias Fajar Khaliq</p>
+                                                <p className={cn("text-xs opacity-60 mt-[5px] leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>{format(new Date(post.created_at), 'MMM d, yyyy')}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -1053,10 +1053,10 @@ export default function PostView() {
                                             </p>
                                             
                                             <div className={cn(
-                                                "px-8 py-4 rounded-full text-sm font-bold flex items-center gap-3",
+                                                "px-8 py-4 rounded-full text-sm font-bold leading-none flex items-center gap-3",
                                                 cardTheme === 'dark' ? "bg-[#E5E5E5] text-[#141414]" : "bg-[#1A1A1A] text-[#FAFAFA]"
                                             )} style={{ fontFamily: 'sans-serif' }}>
-                                                <Globe size={18} /> khaliq-repos.pages.dev
+                                                <Globe size={18} /> <span data-share-align>khaliq-repos.pages.dev</span>
                                             </div>
                                         </div>
                                     </div>

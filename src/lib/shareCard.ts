@@ -71,6 +71,12 @@ export async function captureShareCard(
   root.style.setProperty('--base-font-size', '16px');
   root.style.fontSize = '16px';
 
+  // html2canvas renders text ~3px lower than the browser beside
+  // icons; lift marked text blocks in the capture clone only.
+  clone.querySelectorAll<HTMLElement>('[data-share-align]').forEach((node) => {
+    node.style.transform = 'translateY(-3px)';
+  });
+
   document.body.appendChild(clone);
   try {
     // Wait for fonts and two frames so layout is final before capture.

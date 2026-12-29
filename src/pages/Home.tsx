@@ -402,11 +402,11 @@ export default function Home() {
                                     )}>
                                         <Feather size={20} />
                                     </div>
-                                    <div className="flex flex-col">
-                                        <span className={cn("text-sm font-bold tracking-widest uppercase", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                    <div data-share-align className="flex flex-col justify-center gap-[3px]">
+                                        <span className={cn("text-sm font-bold tracking-widest uppercase leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                             Khaliq Repository
                                         </span>
-                                        <span className={cn("text-[10px] tracking-wider uppercase opacity-60", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                        <span className={cn("text-[10px] tracking-wider uppercase opacity-60 leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                             Digital Garden & Archive
                                         </span>
                                     </div>
@@ -437,7 +437,7 @@ export default function Home() {
 
                                 {/* Footer */}
                                 <div className={cn(
-                                    "relative z-10 pt-6 border-t flex items-end justify-between w-full", 
+                                    "relative z-10 pt-6 border-t flex items-center justify-between w-full", 
                                     cardTheme === 'dark' ? "border-[#2E2E2E]" : "border-[#E0E0E0]"
                                 )}>
                                     {/* Left: Website URL */}
@@ -448,14 +448,14 @@ export default function Home() {
                                          )}>
                                             <Globe size={16} />
                                          </div>
-                                         <span className={cn("text-sm font-bold tracking-wide", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                         <span data-share-align className={cn("text-sm font-bold tracking-wide leading-none flex items-center h-10", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                             khaliq-repos.pages.dev
                                          </span>
                                     </div>
 
                                     {/* Right: Date & Meta */}
                                     <div className="text-right">
-                                        <p className={cn("text-xs uppercase tracking-wider opacity-60 mb-1", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
+                                        <p className={cn("text-xs uppercase tracking-wider opacity-60 mb-[5px] leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                             {new Date().getFullYear()}
                                         </p>
                                         <p className={cn("text-sm font-bold", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} style={{ fontFamily: 'sans-serif' }}>
