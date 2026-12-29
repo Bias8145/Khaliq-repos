@@ -34,7 +34,8 @@ export function adaptiveCardFontSize(
     effective <= 140 ? 0.9 :
     effective <= 230 ? 0.8 :
     effective <= 350 ? 0.72 :
-    effective <= 520 ? 0.65 : 0.58;
+    effective <= 520 ? 0.65 :
+    effective <= 800 ? 0.55 : 0.47;
   return Math.max(min, Math.round(max * scale * 2) / 2);
 }
 

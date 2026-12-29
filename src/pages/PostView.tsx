@@ -861,7 +861,7 @@ export default function PostView() {
                                             <BackgroundIcon size={400} className={cn("rotate-[-10deg]", cardTheme === 'dark' ? "text-white" : "text-black")} />
                                         </div>
                                         
-                                        <div className="relative z-10 flex items-center gap-4 mb-10">
+                                        <div className="relative z-10 flex items-center gap-4 mb-10 shrink-0">
                                             <div className={cn(
                                                 "w-12 h-12 rounded-full border flex items-center justify-center shrink-0",
                                                 cardTheme === 'dark' ? "border-[#C4B59D]/30 bg-[#C4B59D]/10 text-[#C4B59D]" : "border-[#A99370]/30 bg-[#A99370]/10 text-[#A99370]"
@@ -878,7 +878,7 @@ export default function PostView() {
                                             </div>
                                         </div>
 
-                                        <div className="relative z-10 flex-grow flex flex-col justify-center mb-10 w-full">
+                                        <div className={cn("relative z-10 flex-grow flex flex-col mb-10 w-full min-h-0 overflow-hidden", customExcerpt.length > 420 ? "justify-start" : "justify-center")}>
                                             <h2 className={cn(
                                                 "font-bold tracking-tight mb-8 leading-[1.2]", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
@@ -894,14 +894,14 @@ export default function PostView() {
                                                 <p className={cn(
                                                     "leading-[1.6] whitespace-pre-wrap font-medium", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
-                                                )} style={{ fontFamily: 'sans-serif', fontSize: `${adaptiveCardFontSize(customExcerpt, 20, 13, aspectRatio)}px` }}>
+                                                )} style={{ fontFamily: 'sans-serif', fontSize: `${adaptiveCardFontSize(customExcerpt, 20, 11, aspectRatio)}px` }}>
                                                     {customExcerpt}
                                                 </p>
                                             </div>
                                         </div>
 
                                         <div className={cn(
-                                            "relative z-10 pt-6 border-t flex items-center justify-between w-full", 
+                                            "relative z-10 pt-6 border-t flex items-center justify-between w-full shrink-0", 
                                             cardTheme === 'dark' ? "border-[#2E2E2E]" : "border-[#E0E0E0]"
                                         )}>
                                             <div className="flex items-center gap-3">
@@ -952,7 +952,7 @@ export default function PostView() {
                                             <BackgroundIcon size={300} className={cn("rotate-[-15deg]", cardTheme === 'dark' ? "text-white" : "text-black")} />
                                         </div>
                                         
-                                        <div className="relative z-10 w-full mb-12">
+                                        <div className="relative z-10 w-full mb-12 shrink-0">
                                             <span className={cn(
                                                 "inline-block px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-8 border",
                                                 cardTheme === 'dark' ? "border-[#C4B59D]/30 bg-[#C4B59D]/10 text-[#C4B59D]" : "border-[#A99370]/30 bg-[#A99370]/10 text-[#A99370]"
@@ -967,7 +967,7 @@ export default function PostView() {
                                             </h2>
                                         </div>
 
-                                        <div className="relative z-10 flex items-center gap-4 w-full mt-auto">
+                                        <div className="relative z-10 flex items-center gap-4 w-full mt-auto shrink-0">
                                             <div className={cn(
                                                 "w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg shrink-0",
                                                 cardTheme === 'dark' ? "bg-[#E5E5E5] text-[#141414]" : "bg-[#1A1A1A] text-[#FAFAFA]"
@@ -1002,7 +1002,7 @@ export default function PostView() {
                                         >
                                             <div className={cn("absolute inset-0", cardTheme === 'dark' ? "bg-[#141414]" : "bg-[#FAFAFA]")}></div>
                                             
-                                            <div className="relative z-10 flex-grow flex flex-col justify-center w-full mb-12">
+                                            <div className="relative z-10 flex-grow flex flex-col justify-center w-full mb-12 min-h-0 overflow-hidden">
                                                 <p className={cn(
                                                     "leading-relaxed whitespace-pre-wrap", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
