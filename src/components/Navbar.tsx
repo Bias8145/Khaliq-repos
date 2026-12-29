@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LogOut, PenTool, Sun, Moon, Feather, Settings2, RefreshCw, Languages, Bookmark } from 'lucide-react';
+import { LogOut, PenTool, Sun, Moon, Feather, Settings2, RefreshCw, Languages, Bookmark, Search } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../lib/theme';
 import { usePreferences } from '../lib/preferences';
 import { useLanguage } from '../lib/language';
 import { cn } from '../lib/utils';
 import { useBookmarks } from '../hooks/useBookmarks';
+import CommandPalette from './CommandPalette';
 
 export default function Navbar() {
   const [showFontSettings, setShowFontSettings] = useState(false);
@@ -18,6 +19,27 @@ export default function Navbar() {
   const { language, setLanguage, t } = useLanguage();
   const { bookmarkCount } = useBookmarks();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [showPalette, setShowPalette] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowPalette(v => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const goSection = (id: string) => {
+    if (location.pathname !== '/') {
+      navigate(`/#${id}`);
+    } else {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -60,22 +82,39 @@ export default function Navbar() {
 
       <nav className={cn(
           "fixed left-1/2 -translate-x-1/2 z-50 transition-all duration-500 ease-out flex items-center",
-          scrolled 
-            ? "top-4 w-[92%] md:w-max md:min-w-[500px] bg-card/90 backdrop-blur-xl border border-border/80 shadow-sm rounded-full py-2.5 px-4" 
-            : "top-6 w-[95%] md:w-max md:min-w-[500px] bg-card/50 backdrop-blur-md border border-border/40 shadow-none rounded-full py-3.5 px-6"
+          scrolled
+            ? "top-3 w-[calc(100%-2rem)] max-w-[1240px] bg-card/90 backdrop-blur-xl border border-border/80 shadow-sm rounded-full py-2 px-3 md:px-4"
+            : "top-4 w-[calc(100%-2rem)] max-w-[1240px] bg-card/70 backdrop-blur-md border border-border/50 shadow-none rounded-full py-2.5 px-3 md:px-4"
       )} role="navigation" aria-label="Main navigation">
-        <div className="w-full flex items-center justify-between gap-4 md:gap-10">
+        <div className="w-full flex items-center justify-between gap-3 md:gap-6">
           
           <Link to="/" className="flex items-center gap-3 group z-50 relative shrink-0" aria-label="Khaliq Repository - Home">
             <div className="w-9 h-9 md:w-10 md:h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300 shrink-0">
                 <Feather size={18} strokeWidth={2.5} className="group-hover:-rotate-12 transition-transform duration-300" aria-hidden="true" />
             </div>
             <div className="flex flex-col">
-              <span className="font-serif font-bold text-sm md:text-base leading-none text-foreground tracking-tight group-hover:text-primary transition-colors">
+              <span className="font-bold text-sm md:text-[15px] leading-none text-foreground tracking-tight group-hover:text-primary transition-colors">
                 Khaliq Repository
               </span>
             </div>
           </Link>
+
+          <div className="hidden lg:flex items-center gap-6 text-sm shrink-0" aria-label="Sections">
+            <button onClick={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              className={cn("font-semibold transition-colors", location.pathname === '/' ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>Repository</button>
+            {(['topics', 'series', 'about'] as const).map(id => (
+              <button key={id} onClick={() => goSection(id)}
+                className="capitalize text-muted-foreground hover:text-foreground transition-colors">{id}</button>
+            ))}
+          </div>
+
+          <button onClick={() => setShowPalette(true)}
+            className="hidden md:flex items-center gap-2 flex-1 max-w-[300px] ml-auto px-4 py-2 rounded-full bg-secondary/60 border border-border/50 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Search posts (Ctrl K)">
+            <Search size={15} aria-hidden="true" />
+            <span className="truncate">Search notes, research…</span>
+            <kbd className="ml-auto text-[10px] font-bold border border-border rounded-md px-1.5 py-0.5 shrink-0">Ctrl K</kbd>
+          </button>
 
           <div className="hidden md:flex items-center gap-2 shrink-0">
             <div className="flex items-center gap-2 relative">
@@ -246,7 +285,12 @@ export default function Navbar() {
                     </button>
                 </>
              )}
-             <button 
+             <button onClick={() => setShowPalette(true)}
+                className="p-2 rounded-full bg-secondary/80 text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Search posts">
+                <Search size={18} aria-hidden="true" />
+             </button>
+             <button
                 onClick={(e) => {
                     e.stopPropagation();
                     setShowFontSettings(!showFontSettings);
@@ -348,6 +392,7 @@ export default function Navbar() {
           </div>
         </div>
       </nav>
+      <CommandPalette open={showPalette} onClose={() => setShowPalette(false)} />
     </>
   );
 }

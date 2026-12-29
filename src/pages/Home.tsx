@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useLanguage } from '../lib/language';
 import { cn } from '../lib/utils';
 import { captureShareCard } from '../lib/shareCard';
+import { postPath } from '../lib/slug';
 import { useToast } from '../components/ui/Toast';
 import { supabase, type Post } from '../lib/supabase';
 
@@ -151,7 +152,7 @@ export default function Home() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {trendingPosts.map((post, i) => (
-                    <Link key={post.id} to={`/post/${post.id}`} className="group block">
+                    <Link key={post.id} to={postPath(post)} className="group block">
                         <div className="bg-card border border-border rounded-[2rem] p-6 hover:border-primary/50 transition-all h-full flex flex-col justify-between shadow-sm">
                             <div>
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2 block">
