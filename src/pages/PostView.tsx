@@ -882,7 +882,7 @@ export default function PostView() {
                                             <h2 className={cn(
                                                 "font-bold tracking-tight mb-8 leading-[1.2]", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
-                                            )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word', fontSize: `${adaptiveCardFontSize(post.title, 32, 21)}px` }}>
+                                            )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word', fontSize: `${adaptiveCardFontSize(post.title, 32, 21, aspectRatio)}px` }}>
                                                 {post.title}
                                             </h2>
                                             
@@ -894,7 +894,7 @@ export default function PostView() {
                                                 <p className={cn(
                                                     "leading-[1.6] whitespace-pre-wrap font-medium", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
-                                                )} style={{ fontFamily: 'sans-serif', fontSize: `${adaptiveCardFontSize(customExcerpt, 20, 13)}px` }}>
+                                                )} style={{ fontFamily: 'sans-serif', fontSize: `${adaptiveCardFontSize(customExcerpt, 20, 13, aspectRatio)}px` }}>
                                                     {customExcerpt}
                                                 </p>
                                             </div>
@@ -962,7 +962,7 @@ export default function PostView() {
                                             <h2 className={cn(
                                                 "font-bold tracking-tight leading-[1.2]", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
-                                            )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word', fontSize: `${adaptiveCardFontSize(post.title, 38, 24)}px` }}>
+                                            )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word', fontSize: `${adaptiveCardFontSize(post.title, 38, 24, aspectRatio)}px` }}>
                                                 {post.title}
                                             </h2>
                                         </div>
@@ -1006,7 +1006,7 @@ export default function PostView() {
                                                 <p className={cn(
                                                     "leading-relaxed whitespace-pre-wrap", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
-                                                )} style={{ fontFamily: 'sans-serif', fontSize: `${adaptiveCardFontSize(slideText || '', 18, 12.5)}px` }}>
+                                                )} style={{ fontFamily: 'sans-serif', fontSize: `${adaptiveCardFontSize(slideText || '', 18, 12.5, aspectRatio)}px` }}>
                                                     {slideText || "..."}
                                                 </p>
                                             </div>

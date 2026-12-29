@@ -17,10 +17,18 @@ export type ShareCardAspect = 'auto' | 'portrait' | 'square' | 'story';
  * text scales down so it never dominates or overflows the card.
  * Line breaks count extra because each one consumes a full line.
  */
-export function adaptiveCardFontSize(text: string, max: number, min: number): number {
+export function adaptiveCardFontSize(
+  text: string,
+  max: number,
+  min: number,
+  aspect: ShareCardAspect = 'auto',
+): number {
   const clean = (text || '').trim();
   const breaks = (clean.match(/\n/g) || []).length;
-  const effective = clean.length + breaks * 30;
+  // Ratio only affects how fast long text shrinks: taller cards hold
+  // more characters. Short text stays at the same max size everywhere.
+  const capacity = aspect === 'story' ? 1.7 : aspect === 'portrait' ? 1.3 : aspect === 'square' ? 0.9 : 1.1;
+  const effective = (clean.length + breaks * 30) / capacity;
   const scale =
     effective <= 70 ? 1 :
     effective <= 140 ? 0.9 :
