@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Amiri:ital,wght@0,400;0,700;1,400&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -225,4 +225,9 @@ body { -webkit-tap-highlight-color: transparent; }
 /* Prevent iOS Safari auto-zoom when focusing small form fields. */
 @supports (-webkit-touch-callout: none) {
   input, textarea, select { font-size: 16px; }
+}
+
+.font-arabic, [lang="ar"] {
+    font-family: 'Amiri', 'Noto Naskh Arabic', serif !important;
+    letter-spacing: 0 !important;
 }

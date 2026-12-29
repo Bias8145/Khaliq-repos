@@ -94,7 +94,11 @@ export async function captureShareCard(
   clone.querySelectorAll<HTMLElement>('*').forEach((node) => {
     node.style.transition = 'none';
     node.style.animation = 'none';
-    node.style.fontFamily = "'Inter', system-ui, -apple-system, sans-serif";
+    const isArabic = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(node.textContent || '');
+    node.style.fontFamily = isArabic
+      ? "'Amiri', 'Noto Naskh Arabic', serif"
+      : "'Inter', system-ui, -apple-system, sans-serif";
+    if (isArabic) node.style.letterSpacing = '0';
   });
 
   // The site scales rem units by viewport (12px mobile / 18px desktop

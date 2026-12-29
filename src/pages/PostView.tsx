@@ -31,6 +31,8 @@ type AspectRatio = 'auto' | 'portrait' | 'square' | 'story';
 type CardTheme = 'dark' | 'light';
 type ShareMode = 'single' | 'carousel';
 
+const hasArabic = (s?: string | null) => /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s || '');
+
 export default function PostView() {
   const { id } = useParams();
   const [post, setPost] = useState<Post | null>(null);
@@ -879,7 +881,7 @@ export default function PostView() {
                                         </div>
 
                                         <div data-share-fit-box className={cn("relative z-10 flex-grow flex flex-col w-full min-h-0 overflow-hidden", customExcerpt.length > 300 ? "justify-start mb-5" : "justify-center mb-10")}>
-                                            <h2 data-share-fit-title className={cn(
+                                            <h2 data-share-fit-title dir={hasArabic(post.title) ? "rtl" : undefined} lang={hasArabic(post.title) ? "ar" : undefined} className={cn(hasArabic(post.title) && "font-arabic text-right leading-[1.9]",
                                                 "font-bold tracking-tight leading-[1.2]", customExcerpt.length > 300 ? "mb-4" : "mb-8", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
                                             )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word', fontSize: `${adaptiveCardFontSize(post.title, customExcerpt.length > 300 ? 25 : 32, 18, aspectRatio)}px` }}>
@@ -891,7 +893,7 @@ export default function PostView() {
                                                     customExcerpt.length > 300 ? "mb-2 opacity-40" : "mb-4 opacity-40",
                                                     cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]"
                                                 )} />
-                                                <p data-share-fit className={cn(
+                                                <p data-share-fit dir={hasArabic(customExcerpt) ? "rtl" : undefined} lang={hasArabic(customExcerpt) ? "ar" : undefined} className={cn(hasArabic(customExcerpt) && "font-arabic text-right leading-[2]",
                                                     "leading-[1.6] whitespace-pre-wrap font-medium", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
                                                 )} style={{ fontFamily: 'sans-serif', fontSize: `${adaptiveCardFontSize(customExcerpt, 20, 6, aspectRatio)}px` }}>
