@@ -862,14 +862,14 @@ export default function PostView() {
                                         
                                         
                                         <div className={cn("absolute right-12 bottom-36 rotate-[-12deg] pointer-events-none", cardTheme === 'dark' ? "opacity-[0.05]" : "opacity-[0.06]")}><Feather size={190} strokeWidth={1} className={cardTheme === 'dark' ? "text-white" : "text-black"} /></div>
-                                        <div className={cn("relative z-10 self-start flex items-center gap-3 shrink-0 rounded-full border py-2 pl-2 pr-6", customExcerpt.length > 300 ? "mb-5" : "mb-8", cardTheme === 'dark' ? "border-[#2E2E2E] bg-white/[0.06]" : "border-[#E0E0E0] bg-white/70")}>
+                                        <div className={cn("relative z-10 self-start flex items-center gap-3 shrink-0 rounded-full border py-2.5 pl-2.5 pr-7", customExcerpt.length > 300 ? "mb-7" : "mb-12", cardTheme === 'dark' ? "border-[#2E2E2E] bg-white/[0.06]" : "border-[#E0E0E0] bg-white/70")}>
                                             <div className={cn(
                                                 "w-10 h-10 rounded-full flex items-center justify-center shrink-0",
                                                 cardTheme === 'dark' ? "border-[#C4B59D]/30 bg-[#C4B59D]/10 text-[#C4B59D]" : "border-[#A99370]/30 bg-[#A99370]/10 text-[#A99370]"
                                             )}>
                                                 <Feather size={20} />
                                             </div>
-                                            <div data-share-align className="flex flex-col justify-center gap-[3px]">
+                                            <div data-share-align className="flex flex-col justify-center gap-[5px]">
                                                 <span className={cn("text-base font-extrabold leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                                     Khaliq Repository
                                                 </span>
@@ -879,7 +879,7 @@ export default function PostView() {
                                             </div>
                                         </div>
 
-                                        <div data-share-fit-box className={cn("relative z-10 flex-grow flex flex-col w-full min-h-0 overflow-hidden rounded-[26px] border px-8 py-7", customExcerpt.length > 300 ? "justify-start mb-7" : "justify-center mb-12", cardTheme === 'dark' ? "border-[#2A2A2A] bg-white/[0.04]" : "border-[#E7E0D2] bg-white/60")}>
+                                        <div data-share-fit-box className={cn("relative z-10 flex-grow flex flex-col w-full min-h-0 overflow-hidden rounded-[26px] border px-8 py-7", customExcerpt.length > 300 ? "justify-start mb-8" : "justify-center mb-14", cardTheme === 'dark' ? "border-[#2A2A2A] bg-white/[0.04]" : "border-[#E7E0D2] bg-white/60")}>
                                             <div className="flex items-center justify-between mb-4">
                                                 <span className={cn("text-[11px] font-bold tracking-[0.24em] uppercase", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} style={{ fontFamily: 'sans-serif' }}>{post.category || 'Bahasan'}{post.subcategory ? ` · ${post.subcategory}` : ''}</span>
                                                 <span className={cn("text-[11px] font-semibold opacity-50", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>{format(new Date(post.created_at), 'd MMM yyyy')}</span>
@@ -904,15 +904,15 @@ export default function PostView() {
 
                                         <div className="relative z-10 flex items-center justify-between w-full shrink-0 gap-4">
                                             <div className="flex items-center gap-3">
-                                                 <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-extrabold leading-none bg-[#C4B59D] text-[#1A1A1A]"><svg width="18" height="18" viewBox="0 0 18 18"><text x="9" y="13.5" textAnchor="middle" fontSize="15" fontWeight="800" fill="#1A1A1A" fontFamily="sans-serif">B</text></svg></div>
+                                                 <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 font-extrabold leading-none bg-[#C4B59D] text-[#1A1A1A]"><svg width="18" height="18" viewBox="0 0 18 18"><text x="9" y="13.5" textAnchor="middle" fontSize="15" fontWeight="800" fill="#1A1A1A" fontFamily="sans-serif">B</text></svg></div>
                                                  <div data-share-align>
                                                     <p className={cn("text-sm font-bold leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>Bias Fajar Khaliq</p>
                                                     <p className={cn("text-xs opacity-60 mt-[5px] leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>Author · Digital Garden</p>
                                                  </div>
                                             </div>
-                                            <div className="rounded-full bg-[#C4B59D] text-[#1A1A1A] px-5 py-3 flex items-center gap-2 shrink-0 whitespace-nowrap">
+                                            <div className="rounded-full bg-[#C4B59D] text-[#1A1A1A] px-4 py-2.5 flex items-center gap-2 shrink-0 whitespace-nowrap">
                                                 <Globe size={16} />
-                                                <span data-share-align className="text-sm font-extrabold leading-none" style={{ fontFamily: 'sans-serif' }}>khaliq-repos.pages.dev</span>
+                                                <span data-share-align className="text-[13px] font-extrabold leading-none" style={{ fontFamily: 'sans-serif' }}>khaliq-repos.pages.dev</span>
                                             </div>
                                         </div>
                                     </div>
