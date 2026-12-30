@@ -861,6 +861,7 @@ export default function PostView() {
                                         <div className={cn("absolute inset-0", cardTheme === 'dark' ? "bg-[#141414]" : "bg-[#FAFAFA]")}></div>
                                         
                                         
+                                        <div className={cn("absolute right-6 top-1/2 -translate-y-1/2 rotate-[-10deg] pointer-events-none", cardTheme === 'dark' ? "opacity-[0.045]" : "opacity-[0.07]")}><Feather size={340} className={cardTheme === 'dark' ? "text-white" : "text-black"} /></div>
                                         <div className={cn("relative z-10 self-start flex items-center gap-3 shrink-0 rounded-full border py-2 pl-2 pr-6", customExcerpt.length > 300 ? "mb-5" : "mb-8", cardTheme === 'dark' ? "border-[#2E2E2E] bg-white/[0.06]" : "border-[#E0E0E0] bg-white")}>
                                             <div className={cn(
                                                 "w-10 h-10 rounded-full flex items-center justify-center shrink-0",
@@ -879,7 +880,10 @@ export default function PostView() {
                                         </div>
 
                                         <div data-share-fit-box className={cn("relative z-10 flex-grow flex flex-col w-full min-h-0 overflow-hidden rounded-[26px] border px-8 py-7", customExcerpt.length > 300 ? "justify-start mb-5" : "justify-center mb-8", cardTheme === 'dark' ? "border-[#2A2A2A] bg-white/[0.04]" : "border-[#E7E0D2] bg-white")}>
-                                            <span className={cn("text-[11px] font-bold tracking-[0.24em] uppercase mb-4", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} style={{ fontFamily: 'sans-serif' }}>{post.category || 'Bahasan'}{post.subcategory ? ` · ${post.subcategory}` : ''}</span>
+                                            <div className="flex items-center justify-between mb-4">
+                                                <span className={cn("text-[11px] font-bold tracking-[0.24em] uppercase", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} style={{ fontFamily: 'sans-serif' }}>{post.category || 'Bahasan'}{post.subcategory ? ` · ${post.subcategory}` : ''}</span>
+                                                <span className={cn("text-[11px] font-semibold opacity-50", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>{format(new Date(post.created_at), 'd MMM yyyy')}</span>
+                                            </div>
                                             <h2 data-share-fit-title dir={hasArabic(post.title) ? "rtl" : undefined} lang={hasArabic(post.title) ? "ar" : undefined} className={cn(hasArabic(post.title) && "font-arabic text-right leading-[1.9]",
                                                 "font-bold tracking-tight leading-[1.2]", customExcerpt.length > 300 ? "mb-4" : "mb-8", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
@@ -888,10 +892,7 @@ export default function PostView() {
                                             </h2>
                                             
                                             <div className="relative mt-2">
-                                                <Quote size={32} className={cn(
-                                                    customExcerpt.length > 300 ? "mb-2 opacity-40" : "mb-4 opacity-40",
-                                                    cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]"
-                                                )} />
+                                                
                                                 <p data-share-fit dir={hasArabic(customExcerpt) ? "rtl" : undefined} lang={hasArabic(customExcerpt) ? "ar" : undefined} className={cn(hasArabic(customExcerpt) && "font-arabic text-right leading-[2]",
                                                     "leading-[1.6] whitespace-pre-wrap font-medium", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
@@ -909,7 +910,7 @@ export default function PostView() {
                                                     <p className={cn("text-xs opacity-60 mt-[5px] leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>Author · Digital Garden</p>
                                                  </div>
                                             </div>
-                                            <div className="rounded-full bg-[#C4B59D] text-[#1A1A1A] px-5 py-3 flex items-center gap-2 shrink-0">
+                                            <div className="rounded-full bg-[#C4B59D] text-[#1A1A1A] px-5 py-3 flex items-center gap-2 shrink-0 whitespace-nowrap">
                                                 <Globe size={16} />
                                                 <span data-share-align className="text-sm font-extrabold leading-none" style={{ fontFamily: 'sans-serif' }}>khaliq-repos.pages.dev</span>
                                             </div>
