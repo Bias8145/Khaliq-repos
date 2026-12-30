@@ -904,7 +904,7 @@ export default function PostView() {
 
                                         <div className="relative z-10 flex items-center justify-between w-full shrink-0 gap-4">
                                             <div className="flex items-center gap-3">
-                                                 <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-extrabold bg-[#C4B59D] text-[#1A1A1A]">B</div>
+                                                 <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-extrabold leading-none bg-[#C4B59D] text-[#1A1A1A]"><span className="leading-none -translate-y-[1px]">B</span></div>
                                                  <div data-share-align>
                                                     <p className={cn("text-sm font-bold leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>Bias Fajar Khaliq</p>
                                                     <p className={cn("text-xs opacity-60 mt-[5px] leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>Author · Digital Garden</p>
