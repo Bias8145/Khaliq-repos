@@ -861,7 +861,7 @@ export default function PostView() {
                                         <div className={cn("absolute inset-0", cardTheme === 'dark' ? "bg-[#141414]" : "bg-[#FAFAFA]")}></div>
                                         
                                         
-                                        <div className="absolute right-10 bottom-28 rotate-[-12deg] opacity-[0.05] pointer-events-none"><Feather size={190} strokeWidth={1} className={cardTheme === 'dark' ? "text-white" : "text-black"} /></div>
+                                        <div className="absolute right-10 bottom-28 rotate-[-12deg] opacity-[0.05] pointer-events-none"><BackgroundIcon size={190} strokeWidth={1} className={cardTheme === 'dark' ? "text-white" : "text-black"} /></div>
                                         <div className={cn("relative z-10 flex items-center gap-3 shrink-0", customExcerpt.length > 300 ? "mb-8" : "mb-14")}>
                                             <Feather size={22} className={cardTheme === 'dark' ? "text-[#C4B59D] shrink-0" : "text-[#A99370] shrink-0"} />
                                             <div data-share-align className="flex flex-col justify-center gap-[5px]">
@@ -894,10 +894,10 @@ export default function PostView() {
                                             </div>
                                         </div>
 
-                                        <div className="relative z-10 flex items-center gap-3 w-full shrink-0">
+                                        <div className="relative z-10 w-full shrink-0"><div className="w-11 h-[2px] rounded bg-[#C4B59D] mb-5" /><div className="flex items-center gap-3">
                                             <div className={cn("w-10 h-10 rounded-full flex items-center justify-center shrink-0", cardTheme === 'dark' ? "bg-[#E5E5E5] text-[#141414]" : "bg-[#1A1A1A] text-[#FAFAFA]")}><Globe size={16} /></div>
                                             <span data-share-align className={cn("text-sm font-bold tracking-wide leading-none flex items-center h-10", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>khaliq-repos.pages.dev</span>
-                                        </div>
+                                        </div></div>
                                     </div>
                                 </div>
                             </div>
