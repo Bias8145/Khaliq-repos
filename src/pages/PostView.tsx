@@ -861,7 +861,7 @@ export default function PostView() {
                                         <div className={cn("absolute inset-0", cardTheme === 'dark' ? "bg-[#141414]" : "bg-[#FAFAFA]")}></div>
                                         
                                         
-                                        <div className="absolute right-4 top-1/2 -translate-y-1/2 rotate-[-12deg] opacity-[0.05] pointer-events-none"><BackgroundIcon size={420} strokeWidth={1} className={cardTheme === 'dark' ? "text-white" : "text-black"} /></div>
+                                        <div className="absolute -right-16 top-1/2 -translate-y-1/2 rotate-[-12deg] opacity-[0.05] pointer-events-none"><BackgroundIcon size={420} strokeWidth={1} className={cardTheme === 'dark' ? "text-white" : "text-black"} /></div>
                                         <div className={cn("relative z-10 flex items-center gap-3 shrink-0", customExcerpt.length > 300 ? "mb-8" : "mb-14")}>
                                             <Feather size={22} className={cardTheme === 'dark' ? "text-[#C4B59D] shrink-0" : "text-[#A99370] shrink-0"} />
                                             <div data-share-align className="flex flex-col justify-center gap-[5px]">
