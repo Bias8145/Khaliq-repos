@@ -861,7 +861,7 @@ export default function PostView() {
                                         <div className={cn("absolute inset-0", cardTheme === 'dark' ? "bg-[#141414]" : "bg-[#FAFAFA]")}></div>
                                         
                                         
-                                        <div className={cn("absolute right-6 top-1/2 -translate-y-1/2 rotate-[-10deg] pointer-events-none", cardTheme === 'dark' ? "opacity-[0.045]" : "opacity-[0.07]")}><Feather size={340} className={cardTheme === 'dark' ? "text-white" : "text-black"} /></div>
+                                        <div className={cn("absolute right-12 bottom-36 rotate-[-12deg] pointer-events-none", cardTheme === 'dark' ? "opacity-[0.05]" : "opacity-[0.06]")}><Feather size={190} strokeWidth={1} className={cardTheme === 'dark' ? "text-white" : "text-black"} /></div>
                                         <div className={cn("relative z-10 self-start flex items-center gap-3 shrink-0 rounded-full border py-2 pl-2 pr-6", customExcerpt.length > 300 ? "mb-5" : "mb-8", cardTheme === 'dark' ? "border-[#2E2E2E] bg-white/[0.06]" : "border-[#E0E0E0] bg-white/70")}>
                                             <div className={cn(
                                                 "w-10 h-10 rounded-full flex items-center justify-center shrink-0",
@@ -904,7 +904,7 @@ export default function PostView() {
 
                                         <div className="relative z-10 flex items-center justify-between w-full shrink-0 gap-4">
                                             <div className="flex items-center gap-3">
-                                                 <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-extrabold leading-none bg-[#C4B59D] text-[#1A1A1A]"><span className="leading-none -translate-y-[1px]">B</span></div>
+                                                 <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-extrabold leading-none bg-[#C4B59D] text-[#1A1A1A]"><svg width="18" height="18" viewBox="0 0 18 18"><text x="9" y="13.5" textAnchor="middle" fontSize="15" fontWeight="800" fill="#1A1A1A" fontFamily="sans-serif">B</text></svg></div>
                                                  <div data-share-align>
                                                     <p className={cn("text-sm font-bold leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>Bias Fajar Khaliq</p>
                                                     <p className={cn("text-xs opacity-60 mt-[5px] leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>Author · Digital Garden</p>
