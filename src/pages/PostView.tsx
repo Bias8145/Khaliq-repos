@@ -861,14 +861,9 @@ export default function PostView() {
                                         <div className={cn("absolute inset-0", cardTheme === 'dark' ? "bg-[#141414]" : "bg-[#FAFAFA]")}></div>
                                         
                                         
-                                        <div className={cn("absolute right-6 top-1/2 -translate-y-1/2 rotate-[-10deg] pointer-events-none", cardTheme === 'dark' ? "opacity-[0.05]" : "opacity-[0.04]")}><Feather size={340} className={cardTheme === 'dark' ? "text-white" : "text-black"} /></div>
-                                        <div className={cn("relative z-10 flex items-center gap-4 shrink-0", customExcerpt.length > 300 ? "mb-8" : "mb-14")}>
-                                            <div className={cn(
-                                                "w-12 h-12 rounded-full border flex items-center justify-center shrink-0",
-                                                cardTheme === 'dark' ? "border-[#C4B59D]/30 bg-[#C4B59D]/10 text-[#C4B59D]" : "border-[#A99370]/30 bg-[#A99370]/10 text-[#A99370]"
-                                            )}>
-                                                <Feather size={20} />
-                                            </div>
+                                        <div className="absolute right-10 bottom-28 rotate-[-12deg] opacity-[0.05] pointer-events-none"><Feather size={190} strokeWidth={1} className={cardTheme === 'dark' ? "text-white" : "text-black"} /></div>
+                                        <div className={cn("relative z-10 flex items-center gap-3 shrink-0", customExcerpt.length > 300 ? "mb-8" : "mb-14")}>
+                                            <Feather size={22} className={cardTheme === 'dark' ? "text-[#C4B59D] shrink-0" : "text-[#A99370] shrink-0"} />
                                             <div data-share-align className="flex flex-col justify-center gap-[5px]">
                                                 <span className={cn("text-sm font-bold tracking-widest uppercase leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>
                                                     Khaliq Repository
@@ -881,14 +876,15 @@ export default function PostView() {
 
                                         <div data-share-fit-box className={cn("relative z-10 flex-grow flex flex-col w-full min-h-0 overflow-hidden", customExcerpt.length > 300 ? "justify-start mb-8" : "justify-center mb-12")}>
                                             <h2 data-share-fit-title dir={hasArabic(post.title) ? "rtl" : undefined} lang={hasArabic(post.title) ? "ar" : undefined} className={cn(hasArabic(post.title) && "font-arabic text-right leading-[1.9]",
-                                                "font-bold tracking-tight leading-[1.2]", customExcerpt.length > 300 ? "mb-4" : "mb-8", 
+                                                "font-bold tracking-tight leading-[1.2]", customExcerpt.length > 300 ? "mb-3" : "mb-4", 
                                                 cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]"
                                             )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word', fontSize: `${adaptiveCardFontSize(post.title, customExcerpt.length > 300 ? 26 : 34, 18, aspectRatio)}px` }}>
                                                 {post.title}
                                             </h2>
+                                            <p className={cn("text-xs uppercase tracking-wider mb-7", cardTheme === 'dark' ? "text-[#E5E5E5]/60" : "text-[#1A1A1A]/60")} style={{ fontFamily: 'sans-serif' }}><span className={cn("font-bold", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")}>{post.category || 'Bahasan'}</span> · {format(new Date(post.created_at), 'MMMM d, yyyy')} · {readingTime} min read</p>
                                             
                                             <div className="relative mt-2">
-                                                <Quote size={32} className={cn(customExcerpt.length > 300 ? "mb-2 opacity-40" : "mb-4 opacity-40", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} />
+                                                <Quote size={30} strokeWidth={1.4} className={cn(customExcerpt.length > 300 ? "mb-2" : "mb-4", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} />
                                                 <p data-share-fit dir={hasArabic(customExcerpt) ? "rtl" : undefined} lang={hasArabic(customExcerpt) ? "ar" : undefined} className={cn(hasArabic(customExcerpt) && "font-arabic text-right leading-[2]",
                                                     "leading-[1.7] whitespace-pre-wrap font-normal", 
                                                     cardTheme === 'dark' ? "text-[#D4D4D4]" : "text-[#333333]"
@@ -898,15 +894,9 @@ export default function PostView() {
                                             </div>
                                         </div>
 
-                                        <div className={cn("relative z-10 pt-7 border-t flex items-center justify-between w-full shrink-0", cardTheme === 'dark' ? "border-[#2E2E2E]" : "border-[#E0E0E0]")}>
-                                            <div className="flex items-center gap-3">
-                                                 <div className={cn("w-10 h-10 rounded-full flex items-center justify-center shrink-0", cardTheme === 'dark' ? "bg-[#E5E5E5] text-[#141414]" : "bg-[#1A1A1A] text-[#FAFAFA]")}><Globe size={16} /></div>
-                                                 <span data-share-align className={cn("text-sm font-bold tracking-wide leading-none flex items-center h-10", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>khaliq-repos.pages.dev</span>
-                                            </div>
-                                            <div className="text-right">
-                                                <p className={cn("text-xs uppercase tracking-wider opacity-60 mb-[5px] leading-none", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>{format(new Date(post.created_at), 'MMMM d, yyyy')}</p>
-                                                <p className={cn("text-sm font-bold leading-none", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} style={{ fontFamily: 'sans-serif' }}>{post.category || 'Bahasan'} - {readingTime} min read</p>
-                                            </div>
+                                        <div className="relative z-10 flex items-center gap-3 w-full shrink-0">
+                                            <div className={cn("w-10 h-10 rounded-full flex items-center justify-center shrink-0", cardTheme === 'dark' ? "bg-[#E5E5E5] text-[#141414]" : "bg-[#1A1A1A] text-[#FAFAFA]")}><Globe size={16} /></div>
+                                            <span data-share-align className={cn("text-sm font-bold tracking-wide leading-none flex items-center h-10", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>khaliq-repos.pages.dev</span>
                                         </div>
                                     </div>
                                 </div>
@@ -948,6 +938,7 @@ export default function PostView() {
                                             )} style={{ fontFamily: 'sans-serif', wordWrap: 'break-word', fontSize: `${adaptiveCardFontSize(post.title, 38, 24, aspectRatio)}px` }}>
                                                 {post.title}
                                             </h2>
+                                            <p className={cn("text-xs uppercase tracking-wider mb-7", cardTheme === 'dark' ? "text-[#E5E5E5]/60" : "text-[#1A1A1A]/60")} style={{ fontFamily: 'sans-serif' }}><span className={cn("font-bold", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")}>{post.category || 'Bahasan'}</span> · {format(new Date(post.created_at), 'MMMM d, yyyy')} · {readingTime} min read</p>
                                         </div>
 
                                         <div className="relative z-10 flex items-center gap-4 w-full mt-auto shrink-0">
