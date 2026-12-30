@@ -879,7 +879,7 @@ export default function PostView() {
                                             </div>
                                         </div>
 
-                                        <div data-share-fit-box className={cn("relative z-10 flex-grow flex flex-col w-full min-h-0 overflow-hidden rounded-[26px] border px-8 py-7", customExcerpt.length > 300 ? "justify-start mb-5" : "justify-center mb-8", cardTheme === 'dark' ? "border-[#2A2A2A] bg-white/[0.04]" : "border-[#E7E0D2] bg-white/60")}>
+                                        <div data-share-fit-box className={cn("relative z-10 flex-grow flex flex-col w-full min-h-0 overflow-hidden rounded-[26px] border px-8 py-7", customExcerpt.length > 300 ? "justify-start mb-7" : "justify-center mb-12", cardTheme === 'dark' ? "border-[#2A2A2A] bg-white/[0.04]" : "border-[#E7E0D2] bg-white/60")}>
                                             <div className="flex items-center justify-between mb-4">
                                                 <span className={cn("text-[11px] font-bold tracking-[0.24em] uppercase", cardTheme === 'dark' ? "text-[#C4B59D]" : "text-[#A99370]")} style={{ fontFamily: 'sans-serif' }}>{post.category || 'Bahasan'}{post.subcategory ? ` · ${post.subcategory}` : ''}</span>
                                                 <span className={cn("text-[11px] font-semibold opacity-50", cardTheme === 'dark' ? "text-[#E5E5E5]" : "text-[#1A1A1A]")} style={{ fontFamily: 'sans-serif' }}>{format(new Date(post.created_at), 'd MMM yyyy')}</span>
