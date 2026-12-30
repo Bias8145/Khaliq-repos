@@ -54,7 +54,7 @@ export function ReadingProgressIndicator({ progress }: { progress: number }) {
           strokeWidth="3"
           className="text-secondary/30"
         />
-        <motion.circle
+        <circle
           cx="20"
           cy="20"
           r="18"
@@ -63,14 +63,7 @@ export function ReadingProgressIndicator({ progress }: { progress: number }) {
           strokeWidth="3"
           strokeLinecap="round"
           className="text-primary"
-          style={{
-            strokeDasharray: circumference,
-            strokeDashoffset
-          }}
-          initial={{ strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset }}
-          transition={{ duration: 0.2 }}
-        />
+          style={{ strokeDasharray: circumference, strokeDashoffset, transition: "stroke-dashoffset 0.2s ease" }} />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
         <span className="text-xs font-bold text-foreground">
